@@ -282,6 +282,11 @@ npm run dev
 출처와 무관하게 동작합니다. 외부 API를 연동하게 되면 등록 경로 앞단에 출처별 수집기를
 추가하는 방식으로 확장할 수 있습니다.
 
+seed 파일(`src/main/resources/seed/jobs.json`)은 앱 시작 시 `JobPostingDataLoader`가 자동으로 적재하며,
+이미 있는 `source`+`externalId` 조합은 중복으로 건너뜁니다. `JobSource`에 enum 값을 추가하면
+`ddl-auto=update`로는 Hibernate가 만든 `source` 컬럼 CHECK 제약이 갱신되지 않으므로,
+Render DB에서 제약을 수동으로 갱신해야 합니다.
+
 프로젝트의 핵심 가치는 공고 데이터의 출처가 아니라 **적합도 판단과 근거 제시**에
 있으므로, 이 결정이 프로젝트 목표를 훼손하지 않는다고 보았습니다.
 

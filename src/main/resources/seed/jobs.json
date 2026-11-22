@@ -517,7 +517,6 @@
     "closeType": "FIXED_DATE",
     "expirationAt": "2026-11-23T23:59:59"
   },
-  [
   {
     "source": "SARAMIN",
     "externalId": "55617458",
@@ -546,5 +545,4 @@
     "closeType": "FIXED_DATE",
     "expirationAt": "2026-11-23T10:00:00"
   }
-]
 ]
