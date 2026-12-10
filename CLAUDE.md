@@ -49,8 +49,8 @@ global/
 
 ## 문서 위치
 
-- `docs/journal/` 일일 기록, `docs/decisions/` 설계 결정, `docs/troubleshooting/` 문제 해결 — 내가 직접 쓴다.
-- `docs/ai/` AI가 쓴 문서. `ai/` 밖에 AI가 쓴 문서는 첫 줄에 `AI 초안 — 검토: 미완료` 표시.
+- `docs/journal/` 일일 기록, `docs/decisions/` 설계 결정, `docs/troubleshooting/` 문제 해결 — AI가 초안을 쓰고 내가 전부 검토한다. 면접에서 내 말로 설명할 수 있는 내용만 남기고, "AI가 틀린 것"·"결정 이유"는 실제 있었던 일인지 반드시 확인한다.
+- `docs/ai/` AI가 쓴 참고 문서(로드맵·작업 흐름 등). 첫 줄에 `AI 초안 — 검토: 미완료` 또는 `검토: 완료(날짜)` 표시.
 
 ## 자주 쓰는 명령
 
