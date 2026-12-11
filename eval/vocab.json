@@ -31,7 +31,7 @@
     "sql server": "MSSQL",
     "ms sql": "MSSQL",
     "ms-sql": "MSSQL",
-    "jira": "JIRA",
+    "jira": "JIRA", "bitbucket": "Git",
     "ec2": "AWS",
     "s3": "AWS",
     "ecs": "AWS",
@@ -66,7 +66,7 @@
     "tcp/ip", "websocket", "sso", "웹 보안", "웹보안", "ssl", "xss", "cors", "동시성", "비동기",
     "분산 시스템", "분산시스템", "자료구조", "알고리즘", "운영체제", "네트워크",
     "erp", "crm", "bss", "oss", "mts", "hts", "그룹웨어", "si", "ito",
-    "slack", "notion", "windows"
+    "slack", "notion", "confluence", "windows"
   ],
   "cert_patterns": [
     "기사$", "기술사$", "산업기사", "자격", "certif", "solutions? architect", "rhcsa", "rhce",

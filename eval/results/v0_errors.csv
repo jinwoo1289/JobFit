@@ -6,7 +6,10 @@
 3,킨코스코리아(주),False,FP,REST API,CONCEPT_WORD,
 4,OCI정보통신(주),True,FN,Claude Code,MISSED_DUTY_STACK,duty_stack
 4,OCI정보통신(주),True,FN,GitHub Copilot,MISSED_DUTY_STACK,duty_stack
+4,OCI정보통신(주),True,FP,Confluence,CONCEPT_WORD,
+4,OCI정보통신(주),True,NORM,Git,ALIAS_MATCH,예측 표기: Bitbucket
 5,(주)링크알파코리아,False,FN,MCP,MISSED_DUTY_STACK,duty_stack
+5,(주)링크알파코리아,False,FN,SQL,MISSED_REQ_SECTION,required
 5,(주)링크알파코리아,False,FP,AI Agent,CONCEPT_WORD,
 5,(주)링크알파코리아,False,SWAP,Claude Code,REQ_AS_PREF,"duty_stack,required"
 5,(주)링크알파코리아,False,SWAP,Cursor,REQ_AS_PREF,"duty_stack,required"
@@ -19,15 +22,7 @@
 9,토스뱅크(주),False,SWAP,Java,PREF_AS_REQ,duty_stack
 9,토스뱅크(주),False,SWAP,Kotlin,PREF_AS_REQ,duty_stack
 9,토스뱅크(주),False,SWAP,Spring Boot,PREF_AS_REQ,duty_stack
-12,토스페이먼츠(주),True,NORM,Spring,ALIAS_MATCH,예측 표기: Spring Framework
-12,토스페이먼츠(주),True,SWAP,ELK,REQ_AS_PREF,required
-12,토스페이먼츠(주),True,SWAP,Istio,REQ_AS_PREF,required
-12,토스페이먼츠(주),True,SWAP,Java,REQ_AS_PREF,required
-12,토스페이먼츠(주),True,SWAP,Kafka,REQ_AS_PREF,required
-12,토스페이먼츠(주),True,SWAP,Kotlin,REQ_AS_PREF,required
-12,토스페이먼츠(주),True,SWAP,Kubernetes,REQ_AS_PREF,required
-12,토스페이먼츠(주),True,SWAP,Redis,REQ_AS_PREF,required
-12,토스페이먼츠(주),True,SWAP,Spring,REQ_AS_PREF,required
+12,토스페이먼츠(주),False,NORM,Spring,ALIAS_MATCH,예측 표기: Spring Framework
 16,셀트리온,False,FN,CentOS,MISSED_DUTY_STACK,duty_stack
 16,셀트리온,False,FN,Entra ID,MISSED_DUTY_STACK,duty_stack
 16,셀트리온,False,FN,RHEL,MISSED_DUTY_STACK,duty_stack
