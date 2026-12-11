@@ -40,3 +40,6 @@ out/
 ### JVM crash logs ###
 hs_err_pid*.log
 replay_pid*.log
+
+### Claude Code ###
+.claude/settings.local.json
