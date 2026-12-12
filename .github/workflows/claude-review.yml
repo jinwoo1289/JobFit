@@ -1,0 +1,50 @@
+name: Claude PR Review
+
+# PR을 처음 열 때만 자동 리뷰. push(synchronize)마다 돌지 않는다.
+# 다시 받고 싶으면 PR 댓글에 @claude (claude-mention.yml).
+on:
+  pull_request:
+    types: [opened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # 읽기 전용 GITHUB_TOKEN(contents: read)을 넘겨 push 권한 자체를 주지 않는다.
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            이 PR diff를 리뷰해. 코드를 수정하거나 커밋·push하지 말고 댓글만 남겨.
+            먼저 `gh pr view`, `gh pr diff`로 변경 내용을 보고, CLAUDE.md와 docs/ai/ai-workflow.md를 읽어.
+
+            기준:
+            1) 장애 시 데이터 유실·중복 가능성
+            2) 트랜잭션 경계
+            3) 테스트가 실제로 실패 시나리오를 검증하는지
+            4) LLM 호출 수 변화
+            5) CLAUDE.md 위반
+
+            규칙:
+            - 지적마다 심각도(필수/권장/사소)와 해당 기준 번호를 붙여.
+            - 사소는 최대 3개까지만.
+            - 특정 줄에 대한 지적은 인라인 댓글로, 전체 요약은 `gh pr comment`로 댓글 1개.
+            - 지적할 게 없으면 없다고 짧게 써.
+          claude_args: |
+            --max-turns 20
+            --allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),mcp__github_inline_comment__create_inline_comment"
+            --disallowedTools "Edit,Write,MultiEdit,NotebookEdit,Bash(git push:*),Bash(git commit:*),Bash(git add:*),Bash(git rm:*),mcp__github_file_ops"
