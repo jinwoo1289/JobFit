@@ -1,0 +1,49 @@
+name: Claude PR Review
+
+# PR을 처음 열 때만 자동 리뷰. push(synchronize)마다 돌지 않는다.
+# 다시 받고 싶으면 PR 댓글에 @claude (claude-mention.yml).
+on:
+  pull_request:
+    types: [opened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    # fork PR은 시크릿이 없고 action도 기본으로 건너뛰므로 job 자체를 실행하지 않는다.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    concurrency:
+      group: claude-review-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # 읽기 전용 GITHUB_TOKEN(contents: read)을 넘겨 push 권한 자체를 주지 않는다.
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            이 PR diff를 리뷰해. 코드를 수정하거나 커밋·push하지 말고 댓글만 남겨.
+            먼저 `gh pr view`, `gh pr diff`로 변경 내용을 봐.
+
+            리뷰 기준은 docs/ai/ai-workflow.md의 "리뷰 세션 템플릿"을 읽고 그대로 따라.
+
+            출력 규칙:
+            - 사소 심각도는 최대 3개까지만.
+            - 특정 줄에 대한 지적은 인라인 댓글로, 전체 요약은 `gh pr comment`로 댓글 1개.
+            - 지적할 게 없으면 없다고 짧게 써.
+          claude_args: |
+            --max-turns 20
+            --allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),mcp__github_inline_comment__create_inline_comment"
+            --disallowedTools "Edit,Write,MultiEdit,NotebookEdit,Bash(git push:*),Bash(git commit:*),Bash(git add:*),Bash(git rm:*),mcp__github_file_ops"
