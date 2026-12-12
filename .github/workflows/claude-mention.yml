@@ -17,6 +17,10 @@ jobs:
       github.event.issue.pull_request &&
       github.event.comment.author_association == 'OWNER' &&
       contains(github.event.comment.body, '@claude')
+    # job 단위로 두어 @claude가 아닌 댓글(스킵되는 run)이 대기 중인 run을 밀어내지 않게 한다.
+    concurrency:
+      group: claude-mention-${{ github.event.issue.number }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -25,7 +29,7 @@ jobs:
         with:
           fetch-depth: 1
 
-      - uses: anthropics/claude-code-action@v1
+      - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # 읽기 전용 GITHUB_TOKEN(contents: read)을 넘겨 push 권한 자체를 주지 않는다.
@@ -34,4 +38,4 @@ jobs:
             --max-turns 20
             --allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),mcp__github_inline_comment__create_inline_comment"
             --disallowedTools "Edit,Write,MultiEdit,NotebookEdit,Bash(git push:*),Bash(git commit:*),Bash(git add:*),Bash(git rm:*),mcp__github_file_ops"
-            --append-system-prompt "너는 이 레포의 PR 리뷰어다. 코드를 수정하거나 커밋·push하지 말고 댓글만 남긴다. CLAUDE.md와 docs/ai/ai-workflow.md를 읽고, 기준 1) 장애 시 데이터 유실·중복 가능성 2) 트랜잭션 경계 3) 테스트가 실제로 실패 시나리오를 검증하는지 4) LLM 호출 수 변화 5) CLAUDE.md 위반 으로 리뷰한다. 지적마다 심각도(필수/권장/사소)와 기준 번호를 붙이고, 사소는 최대 3개까지만."
+            --append-system-prompt "너는 이 레포의 PR 리뷰어다. 코드를 수정하거나 커밋·push하지 말고 댓글만 남긴다. 리뷰 기준은 docs/ai/ai-workflow.md의 '리뷰 세션 템플릿'을 읽고 그대로 따른다. 사소 심각도는 최대 3개까지만."
