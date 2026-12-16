@@ -328,9 +328,14 @@ public class JobRequirementExtractor {
         JobRequirementExtraction after;
         try {
             after = requestExtraction(jobPosting);
+        } catch (LlmResponseException e) {
+            // 이미 LLM 실패 계열(LlmTimeoutException 포함)이면 타입을 유지한다. 다시 감싸면 타임아웃 여부가 가려진다.
+            // 감싸지 않으면 메시지에 jobPostingId가 없으므로 로그로 남긴다.
+            log.warn("요구사항 재추출 실패: jobPostingId={}, 예외={}", jobPosting.getId(), e.getClass().getSimpleName());
+            throw e;
         } catch (RuntimeException e) {
             throw new LlmResponseException("요구사항 재추출에 실패했습니다. jobPostingId=%d, 원인=%s"
-                    .formatted(jobPosting.getId(), e.getMessage()));
+                    .formatted(jobPosting.getId(), e.getMessage()), e);
         }
         saveToCache(jobPosting, cached.orElse(null), after);
         return new JobRequirementReExtraction(before, after);

@@ -443,6 +443,24 @@ class JobRequirementExtractorTest {
         Mockito.verify(repository, Mockito.never()).save(Mockito.any());
     }
 
+    // LlmResponseException 계열이 아닌 예외는 LlmResponseException으로 감싸되, 원인 추적을 위해 cause를 유지한다.
+    @Test
+    void reExtract_nonLlmResponseException_wrapsAndKeepsCause() {
+        IllegalStateException original = new IllegalStateException("OpenAI 장애");
+        JobRequirementExtractor extractor = new JobRequirementExtractor(
+                (systemPrompt, userPrompt) -> {
+                    throw original;
+                },
+                jobRequirementParser,
+                objectMapper,
+                neverCachedExtractionRepository()
+        );
+
+        assertThatThrownBy(() -> extractor.reExtract(pasuAiJobPosting()))
+                .isExactlyInstanceOf(LlmResponseException.class)
+                .hasCause(original);
+    }
+
     // 택1 그룹 안의 기술에도 개념어 필터를 적용한다. 필터 후 하나만 남은 그룹은 단일 필수 기술로 옮기고,
     // 그룹에 들어간 기술이 requiredSkills에도 중복으로 있으면 requiredSkills에서 뺀다. (브레인즈컴퍼니 55330482)
     @Test
