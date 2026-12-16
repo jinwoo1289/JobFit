@@ -20,6 +20,10 @@ interface JobCardProps {
   applyError?: string
   // 판정을 먼저 보여 주는 화면(즉석 평가)에서는 종합 점수를 작게 보조로 표시한다.
   scoreSecondary?: boolean
+  // 마감일을 입력받지 않는 화면(즉석 평가)에서는 빈 마감일이 "채용시 마감"으로 보이지 않도록 마감 표시를 숨긴다.
+  hideDeadline?: boolean
+  // 지원 불가 사유를 카드 밖(판정 상자)에서 이미 보여 주는 화면에서는 카드 쪽 목록을 숨긴다.
+  hideFailedReasons?: boolean
 }
 
 // "마감 11/17 (D-15)" / "마감 10/25 (종료)" / "채용시 마감".
@@ -37,7 +41,16 @@ function formatDeadline(result: Omit<EvaluationResponse, 'jobPostingId'>): strin
 // 보유하지 않은 기술이 이 개수를 넘으면 앞의 일부만 보여주고 나머지는 "외 N개 더 보기"로 접는다.
 const MISSING_SKILLS_VISIBLE_COUNT = 3
 
-function JobCard({ result, rank, onToggleApplied, isApplyPending = false, applyError, scoreSecondary = false }: JobCardProps) {
+function JobCard({
+  result,
+  rank,
+  onToggleApplied,
+  isApplyPending = false,
+  applyError,
+  scoreSecondary = false,
+  hideDeadline = false,
+  hideFailedReasons = false,
+}: JobCardProps) {
   const [isMissingExpanded, setIsMissingExpanded] = useState(false)
 
   const scoreItems: ScoreItem[] = [
@@ -92,9 +105,11 @@ function JobCard({ result, rank, onToggleApplied, isApplyPending = false, applyE
         <div className="job-card-heading">
           <p className="job-card-company">{result.companyName}</p>
           <h3 className="job-card-title">{result.title}</h3>
-          <p className={`job-card-deadline ${result.deadlineImminent ? 'job-card-deadline-imminent' : ''}`}>
-            {formatDeadline(result)}
-          </p>
+          {!hideDeadline && (
+            <p className={`job-card-deadline ${result.deadlineImminent ? 'job-card-deadline-imminent' : ''}`}>
+              {formatDeadline(result)}
+            </p>
+          )}
         </div>
         <div className="job-card-side">
           <span
@@ -122,7 +137,7 @@ function JobCard({ result, rank, onToggleApplied, isApplyPending = false, applyE
         </p>
       )}
 
-      {isUnfit && result.failedReasons.length > 0 && (
+      {isUnfit && !hideFailedReasons && result.failedReasons.length > 0 && (
         <ul className="failed-reasons" aria-label="지원 불가 사유">
           {result.failedReasons.map((reason, i) => (
             <li key={i}>{reason}</li>
@@ -130,7 +145,7 @@ function JobCard({ result, rank, onToggleApplied, isApplyPending = false, applyE
         </ul>
       )}
 
-      {result.deadlineImminent && <div className="deadline-imminent-notice">마감이 임박한 공고입니다</div>}
+      {!hideDeadline && result.deadlineImminent && <div className="deadline-imminent-notice">마감이 임박한 공고입니다</div>}
 
       {result.notices.map((notice, i) => (
         <div key={i} className="job-notice">

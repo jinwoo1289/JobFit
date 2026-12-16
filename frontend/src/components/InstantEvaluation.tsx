@@ -315,6 +315,9 @@ function InstantEvaluation() {
               <span className="instant-verdict-reason">{result.response.evaluation.failedReasons.join(' · ')}</span>
             )}
           </div>
+          <p className="instant-verdict-note">
+            판정은 필수 조건(고용형태·경력·직무) 기준이고, 점수는 보유 기술·경험의 일치도예요.
+          </p>
           {result.response.extractionFallback && <FallbackNotice result={result} />}
           <JobCard
             result={{
@@ -323,6 +326,8 @@ function InstantEvaluation() {
               title: result.response.evaluation.title || '제목 미입력',
             }}
             scoreSecondary
+            hideDeadline
+            hideFailedReasons
           />
         </section>
       )}
