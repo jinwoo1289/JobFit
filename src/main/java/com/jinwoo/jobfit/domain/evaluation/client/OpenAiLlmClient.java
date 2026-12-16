@@ -1,13 +1,21 @@
 package com.jinwoo.jobfit.domain.evaluation.client;
 
 import com.jinwoo.jobfit.domain.evaluation.exception.LlmResponseException;
+import com.jinwoo.jobfit.domain.evaluation.exception.LlmTimeoutException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 
+import java.net.SocketTimeoutException;
+import java.net.http.HttpClient;
+import java.net.http.HttpTimeoutException;
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,9 +31,26 @@ public class OpenAiLlmClient implements LlmClient {
 
     private final RestClient restClient;
 
-    public OpenAiLlmClient(@Value("${OPENAI_API_KEY}") String apiKey) {
+    // 타임아웃 값과 근거는 application.properties(jobfit.llm.openai.*) 참고.
+    @Autowired
+    public OpenAiLlmClient(@Value("${OPENAI_API_KEY}") String apiKey,
+                           @Value("${jobfit.llm.openai.connect-timeout}") Duration connectTimeout,
+                           @Value("${jobfit.llm.openai.read-timeout}") Duration readTimeout) {
+        this(apiKey, CHAT_COMPLETIONS_URL, connectTimeout, readTimeout);
+    }
+
+    // baseUrl을 받는 생성자는 테스트에서 로컬 스텁 서버로 응답 지연을 재현하기 위해 열어 둔다.
+    public OpenAiLlmClient(String apiKey, String baseUrl, Duration connectTimeout, Duration readTimeout) {
+        // 타임아웃이 없으면 OpenAI가 응답하지 않을 때 요청 스레드가 무한정 기다린다.
+        HttpClient httpClient = HttpClient.newBuilder()
+                .connectTimeout(connectTimeout)
+                .build();
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
+        requestFactory.setReadTimeout(readTimeout);
+
         this.restClient = RestClient.builder()
-                .baseUrl(CHAT_COMPLETIONS_URL)
+                .baseUrl(baseUrl)
+                .requestFactory(requestFactory)
                 .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey)
                 .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                 .build();
@@ -64,10 +89,19 @@ public class OpenAiLlmClient implements LlmClient {
     }
 
     private String request(Map<String, Object> requestBody) {
-        ChatCompletionResponse response = restClient.post()
-                .body(requestBody)
-                .retrieve()
-                .body(ChatCompletionResponse.class);
+        ChatCompletionResponse response;
+        try {
+            response = restClient.post()
+                    .body(requestBody)
+                    .retrieve()
+                    .body(ChatCompletionResponse.class);
+        } catch (ResourceAccessException e) {
+            // 타임아웃만 구분해 감싼다. 연결 거부 등 다른 I/O 오류는 기존처럼 그대로 던진다.
+            if (isTimeout(e)) {
+                throw new LlmTimeoutException("OpenAI 호출 시간을 초과했습니다(connect/read 타임아웃): " + e.getMessage(), e);
+            }
+            throw e;
+        }
 
         if (response == null || response.choices() == null || response.choices().isEmpty()) {
             throw new LlmResponseException("OpenAI 응답에 choices가 없습니다.");
@@ -80,6 +114,17 @@ public class OpenAiLlmClient implements LlmClient {
         }
 
         return content;
+    }
+
+    // JDK HttpClient는 connect 타임아웃에 HttpConnectTimeoutException, read 타임아웃에 HttpTimeoutException을 던진다
+    // (전자는 후자의 하위 타입). 다른 request factory로 바꿀 때를 대비해 SocketTimeoutException도 본다.
+    private static boolean isTimeout(Throwable e) {
+        for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+            if (cause instanceof HttpTimeoutException || cause instanceof SocketTimeoutException) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private record ChatCompletionResponse(List<Choice> choices) {
