@@ -32,16 +32,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * JobRequirementExtractor의 개념어 후처리 필터를 LLM 호출 없이(FakeLlmClient 역할의 람다) 검증한다.
- * 파수에이아이(55234023), 원테크스탑(55205788) 공고의 실제 [주요 기술]/키워드를 기준으로 한다.
+ * 파수에이아이(55234023), 원테크스탑(55205788) 공고의 기술 나열 방식을 본떠 만든 합성 픽스처를 쓴다(원문은 레포에 두지 않음).
  */
 class JobRequirementExtractorTest {
 
     private final JobRequirementParser jobRequirementParser = new JobRequirementParser();
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    // 파수에이아이(55234023) [주요 기술]: "Java, Spring Framework, RDBMS/SQL, React.js, Redux, TypeScript, HTTP,
-    // 웹 보안 (SSL, XSS, CORS), 비동기 프로그래밍, 데이터 시각화, 동시성 프로그래밍, 네트워크 통신 프로그래밍"
-    // 처럼 구체적 기술명과 개념어가 한 섹션에 섞여 있을 때, 개념어만 제거되어야 한다.
+    // 파수에이아이(55234023)의 기술 섹션처럼 Java·React.js 같은 구체적 기술명과 동시성 프로그래밍·데이터 시각화 같은
+    // 개념어가 한 섹션에 섞여 있을 때, 개념어만 제거되어야 한다.
     @Test
     void extract_pasuAiPosting_removesConceptSkillsFromRequiredSkills() {
         JobPosting jobPosting = pasuAiJobPosting();
@@ -70,7 +69,7 @@ class JobRequirementExtractorTest {
         assertThat(extraction.preferredSkills()).containsExactly("Redux");
     }
 
-    // 파수에이아이(55234023) [주요 기술]의 "HTTP, 웹 보안 (SSL, XSS, CORS)"에서 괄호 안 보안 개념까지 기술로 뽑히는 경우.
+    // 파수에이아이(55234023)처럼 웹 보안 항목 괄호 안에 SSL·XSS·CORS 같은 보안 개념이 적혀 있어, HTTP와 함께 기술로 뽑히는 경우.
     // LLM이 표기를 바꿔 내보내도 걸러지도록 대소문자와 무관하게 제거되어야 한다.
     @Test
     void extract_pasuAiPosting_removesWebProtocolAndSecurityConceptsIgnoringCase() {
@@ -100,7 +99,8 @@ class JobRequirementExtractorTest {
         assertThat(extraction.requiredSkills()).containsExactly("HTTP/2", "OpenSSL", "Spring Security");
     }
 
-    // 원테크스탑(55205788)은 핵심 기술 스택만 나열된 경우로, 필터가 멀쩡한 기술명을 지우지 않는지 확인한다.
+    // 원테크스탑(55205788)은 자격요건에 기술 조건이 없고 우대사항에만 기술 스택이 나열된 경우로(그래서 스텁도 requiredSkills는 비어 있다),
+    // 필터가 멀쩡한 기술명을 지우지 않는지 확인한다.
     // 함께 나열된 CI/CD는 방법론이라 프롬프트 금지어인데도 다시 추출된 적이 있어 후처리로 제거되어야 한다.
     @Test
     void extract_wonTechStopPosting_keepsAllSkillsExceptCiCd() {
@@ -132,7 +132,7 @@ class JobRequirementExtractorTest {
         assertThat(extraction.preferredSkills()).containsExactly("Docker");
     }
 
-    // 링크알파코리아(54428738) [등록된 키워드]: "Python,TypeScript,LLM,AI Agent,MCP,..."
+    // 링크알파코리아(54428738)의 등록 키워드에는 Python·TypeScript·MCP 같은 기술명과 LLM·AI Agent 같은 분야명·개념어가 섞여 있다.
     // 분야명 "LLM"/"AI"뿐 아니라 "AI Agent"처럼 복합어여도 개념어 목록에 있으면 제거하고, MCP 같은 구체적인 기술명은 남긴다.
     // 블록리스트는 여전히 정확히 일치할 때만 제거하므로, 목록에 없는 복합어는 보존된다.
     // (평가 라벨링 규칙과 같은 기준을 쓰도록 "AI Agent"를 개념어 목록에 추가했다.)
@@ -692,10 +692,11 @@ class JobRequirementExtractorTest {
                 "Java,Python,Node.js,NestJS,Next.js,React,JSP,PostgreSQL,Oracle,GCP,Git,CI/CD",
                 """
                 [자격요건]
-                - 학력·어학 조건만 있음 (기술 요구 없음)
+                - 4년제 대학 졸업(예정)
+                - 영어로 업무 소통 가능
 
                 [우대사항]
-                - 다음 중 하나 이상 사용 경험: Next.js, React, JSP, NestJS, Node.js, Java, Python, PostgreSQL, Oracle, GCP, Git, CI/CD
+                - 아래 기술 중 하나 이상 사용 경험: Next.js, React, JSP, NestJS, Node.js, Java, Python, PostgreSQL, Oracle, GCP, Git, CI/CD
                 """,
                 CloseType.FIXED_DATE,
                 LocalDateTime.parse("2026-10-19T23:59:59")

@@ -285,6 +285,7 @@ npm run dev
 seed 파일(`src/main/resources/seed/jobs.json`)은 앱 시작 시 `JobPostingDataLoader`가 자동으로 적재하며,
 이미 있는 `source`+`externalId` 조합은 중복으로 건너뜁니다(파일이 없으면 info 로그만 남기고 건너뜁니다).
 원문은 저작권 때문에 레포에 포함하지 않음. 로컬에서 jobs.json을 준비하고 구조는 `src/main/resources/seed/jobs.sample.json` 참고.
+배포 DB가 비면 로컬 jobs.json으로 `scripts/seed_jobs.py`를 실행하거나 pg_dump 백업을 복원한다.
 `JobSource`에 enum 값을 추가하면
 `ddl-auto=update`로는 Hibernate가 만든 `source` 컬럼 CHECK 제약이 갱신되지 않으므로,
 Render DB에서 제약을 수동으로 갱신해야 합니다.
