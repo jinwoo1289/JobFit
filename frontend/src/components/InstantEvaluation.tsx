@@ -322,8 +322,8 @@ function InstantEvaluation() {
           <JobCard
             result={{
               ...result.response.evaluation,
-              companyName: result.response.evaluation.companyName || '회사명 미입력',
-              title: result.response.evaluation.title || '제목 미입력',
+              companyName: result.response.evaluation.companyName || hostnameOf(result.response.evaluation.originalUrl),
+              title: result.response.evaluation.title || '직접 입력한 공고',
             }}
             scoreSecondary
             hideDeadline
@@ -333,6 +333,15 @@ function InstantEvaluation() {
       )}
     </div>
   )
+}
+
+// 회사명을 비웠을 때 카드에 대신 보여 줄 공고 링크의 도메인(예: recruit.kakaobank.com)
+function hostnameOf(url: string): string {
+  try {
+    return new URL(url).hostname
+  } catch {
+    return url
+  }
 }
 
 function describeError(err: unknown): string {
