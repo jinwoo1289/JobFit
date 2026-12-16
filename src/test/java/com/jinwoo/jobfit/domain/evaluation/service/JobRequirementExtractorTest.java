@@ -595,14 +595,11 @@ class JobRequirementExtractorTest {
                 "대졸(4년) 이상(예정자가능)",
                 "Java,Spring,RDBMS,SQL,React,Redux,TypeScript,HTTP,MSA,웹보안,CORS,동시성",
                 """
-                [직무: 서버 / 1. 데이터 및 AI 보안 솔루션 (백엔드, 프론트엔드)] - 파수 AI 채용
-
                 [담당업무]
-                - Java 기반 백엔드 프로그램 설계·개발
-                - 마이크로서비스 아키텍처 백엔드 설계·개발
+                - 보안 솔루션 서버 개발
 
                 [주요 기술]
-                Java, Spring Framework, RDBMS/SQL, React.js, Redux, TypeScript, HTTP, 웹 보안 (SSL, XSS, CORS), 비동기 프로그래밍, 데이터 시각화, 동시성 프로그래밍, 네트워크 통신 프로그래밍
+                구체적 기술명(Java, Spring Framework, React.js, TypeScript 등)과 개념 지식(HTTP, 웹 보안(SSL·XSS·CORS), 동시성 프로그래밍 등)을 함께 나열
                 """,
                 CloseType.FIXED_DATE,
                 LocalDateTime.parse("2026-10-25T23:59:59")
@@ -621,13 +618,13 @@ class JobRequirementExtractorTest {
                 "학력무관",
                 "SQL,ERP,그룹웨어,시스템운영,모니터링,데이터베이스,백업복구,장애처리",
                 """
-                [모집분야] IT(시스템 운영), 정규직
+                [모집분야] IT 직군, 정규직
 
                 [직무수행내용]
-                - 업무전산시스템(그룹웨어, ERP) 고도화 등 정보시스템 개발 및 운영 관련 업무
+                - 사내 전산 시스템 개발과 운영
 
                 [가점사항]
-                - (자격증) 정보처리기사, 정보처리산업기사
+                - 정보처리 계열 자격증 보유
                 """,
                 CloseType.FIXED_DATE,
                 LocalDateTime.parse("2026-10-20T23:59:59")
@@ -670,15 +667,12 @@ class JobRequirementExtractorTest {
                 "Python,TypeScript,LLM,AI Agent,MCP,Claude Code,Cursor,PostgreSQL,AWS,Azure,GCP,React,Next.js",
                 """
                 [주요업무]
-                - AI 에이전트를 설계, 구현, 운영
-                - MCP 도구, 실패 처리, 재시도, 관측 가능성까지 책임
+                - AI 에이전트 백엔드 개발
 
                 [자격요건]
-                - 백엔드 개발 경력 5년 이상 또는 이에 준하는 실력을 갖춘 분
-                - Python과 TypeScript를 활용해 백엔드를 만들 수 있는 분
-                - LLM 또는 AI 에이전트를 실제 프로덕션 환경에서 빌드하고 운영해본 분
-                - PostgreSQL 등 RDBMS와 비동기 처리, 큐 기반 아키텍처에 대한 실무 이해가 있는 분
-                - AWS, Azure, GCP 중 하나 이상에서 프로덕션 서비스를 배포하고 운영해본 분
+                - 백엔드 실무 경력 5년 이상(동등한 역량 포함)
+                - Python, TypeScript로 서버 개발 가능
+                - LLM 기반 서비스 운영 경험
                 """,
                 CloseType.FIXED_DATE,
                 LocalDateTime.parse("2026-08-15T23:59:59")
@@ -697,18 +691,11 @@ class JobRequirementExtractorTest {
                 "대졸(4년) 이상(예정자가능)",
                 "Java,Python,Node.js,NestJS,Next.js,React,JSP,PostgreSQL,Oracle,GCP,Git,CI/CD",
                 """
-                [직무: Application Developer (Frontend/Backend Developer)]
-
                 [자격요건]
-                - 4년제 대학교 졸업자 (졸업예정자 가능)
-                - 영어 가능자 (TOEIC 850 이상)
+                - 학력·어학 조건만 있음 (기술 요구 없음)
 
                 [우대사항]
-                - 핵심 기술 스택 (아래 기술 중 하나 이상 활용 경험 보유자)
-                  - Frontend: NextJs, Reactjs, Jsp 등
-                  - Backend: Nestjs, Nodejs, Java, Python 등
-                  - DB: Postgresql, Oracle 등 관계형 데이터베이스
-                  - Cloud(GCP) 활용 경험 또는 Git(Github), CI/CD에 대한 기본적인 이해
+                - 다음 중 하나 이상 사용 경험: Next.js, React, JSP, NestJS, Node.js, Java, Python, PostgreSQL, Oracle, GCP, Git, CI/CD
                 """,
                 CloseType.FIXED_DATE,
                 LocalDateTime.parse("2026-10-19T23:59:59")

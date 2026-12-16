@@ -1,5 +1,7 @@
 """seed/jobs.json의 공고들을 JobPosting 생성 API로 순차 전송한다.
 
+원문은 저작권 때문에 레포에 포함하지 않음. 로컬에서 jobs.json을 준비하고 구조는 jobs.sample.json 참고.
+
 사용법:
     python scripts/seed_jobs.py
     python scripts/seed_jobs.py --url http://localhost:8080/api/jobs --file src/main/resources/seed/jobs.json

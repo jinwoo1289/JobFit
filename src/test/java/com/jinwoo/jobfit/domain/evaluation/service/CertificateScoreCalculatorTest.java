@@ -85,8 +85,8 @@ class CertificateScoreCalculatorTest {
         assertThat(actual).isEqualTo(0.0);
     }
 
-    // 셀트리온(55112954) [우대사항]: "정보처리기사, 클라우드(AWS, Azure) 자격증, Red Hat 계열(RHCSA, RHCE) 또는
-    // 리눅스 자격증" — "필수" 표현이 없어 requiredCertificates는 비어 있고 preferredCertificates에만 담기는 경우.
+    // 셀트리온(55112954): 우대사항에 정보처리기사·클라우드 자격증·리눅스 계열 자격증이 나열돼 있지만
+    // "필수" 표현이 없어 requiredCertificates는 비어 있고 preferredCertificates에만 담기는 경우.
     // 필수 자격증 요구가 없어도 우대 자격증을 보유하면 0점이 아닌 부분 점수를 받아야 한다.
     @Test
     void calculate_celltrion_noRequiredCertificatesButHoldsPreferredCertificate_scoresPartialMarks() {

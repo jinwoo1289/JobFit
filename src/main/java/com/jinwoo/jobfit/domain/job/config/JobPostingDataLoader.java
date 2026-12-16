@@ -24,6 +24,10 @@ public class JobPostingDataLoader implements CommandLineRunner {
     @Override
     public void run(String... args) {
         ClassPathResource resource = new ClassPathResource("seed/jobs.json");
+        if (!resource.exists()) {
+            log.info("시드 파일 없음 — 건너뜀: {}", resource.getPath());
+            return;
+        }
 
         try (InputStream inputStream = resource.getInputStream()) {
             JsonNode root = objectMapper.readTree(inputStream);
