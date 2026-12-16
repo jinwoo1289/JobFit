@@ -116,3 +116,27 @@ export interface UserProfileUpdateRequest {
 export interface ProfileSettings {
   editEnabled: boolean
 }
+
+// 즉석 평가 요청. 공고 본문은 요건 추출을 위해 OpenAI로 전송되며 서버에 저장되지 않는다.
+export interface InstantEvaluationRequest {
+  originalUrl: string
+  companyName: string | null
+  title: string | null
+  // 공고에 적힌 경력 조건(예: "신입", "경력 3년 이상"). AI 추출이 실패하면 이 값으로만 경력 조건을 판정한다.
+  experienceLevel: string | null
+  description: string
+  profile: UserProfileUpdateRequest
+  weights: Weights
+}
+
+export type ExtractionFailureReason = 'TIMEOUT' | 'LLM_ERROR'
+
+// 즉석 평가 결과는 저장된 공고가 아니라 jobPostingId가 없다.
+export type InstantEvaluationResult = Omit<EvaluationResponse, 'jobPostingId'> & { jobPostingId: null }
+
+export interface InstantEvaluationResponse {
+  evaluation: InstantEvaluationResult
+  // AI 추출이 실패해 정규식 fallback(경력 조건 입력값 기준)으로 판정했는지
+  extractionFallback: boolean
+  fallbackReason: ExtractionFailureReason | null
+}

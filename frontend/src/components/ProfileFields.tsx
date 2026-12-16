@@ -124,7 +124,7 @@ function ProfileFields({ form, onChange: update, readOnly, disabled, preferenceH
       <section className="profile-section">
         <h2>보유 기술</h2>
         {!readOnly && (
-          <p className="profile-hint">Enter 또는 쉼표로 추가합니다. 저장 시 소문자로 통일되고 중복은 제거됩니다.</p>
+          <p className="profile-hint">Enter 또는 쉼표로 추가합니다. 소문자로 통일되고 중복은 제거됩니다.</p>
         )}
         <TagInput
           tags={form.skills}

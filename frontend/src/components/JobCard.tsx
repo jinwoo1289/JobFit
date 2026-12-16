@@ -11,17 +11,21 @@ interface ScoreItem {
 }
 
 interface JobCardProps {
-  result: EvaluationResponse
+  // 저장되지 않은 즉석 평가 결과도 받을 수 있도록 jobPostingId는 쓰지 않는다.
+  result: Omit<EvaluationResponse, 'jobPostingId'>
   rank?: number
-  onToggleApplied: (nextApplied: boolean) => void
-  isApplyPending: boolean
+  // 없으면(즉석 평가) 지원 완료 체크를 숨긴다.
+  onToggleApplied?: (nextApplied: boolean) => void
+  isApplyPending?: boolean
   applyError?: string
+  // 판정을 먼저 보여 주는 화면(즉석 평가)에서는 종합 점수를 작게 보조로 표시한다.
+  scoreSecondary?: boolean
 }
 
 // "마감 11/17 (D-15)" / "마감 10/25 (종료)" / "채용시 마감".
 // 남은 날 수(daysUntilDeadline)와 마감 여부(expired)는 서버 Clock 기준 값을 그대로 쓰고, 브라우저 시간으로 계산하지 않는다.
 // 날짜는 "2026-11-17T23:59:59" 문자열에서 시간대 변환 없이 월/일만 꺼낸다.
-function formatDeadline(result: EvaluationResponse): string {
+function formatDeadline(result: Omit<EvaluationResponse, 'jobPostingId'>): string {
   const match = result.expirationAt?.match(/^\d{4}-(\d{2})-(\d{2})/)
   if (!match) return '채용시 마감'
   const date = `${Number(match[1])}/${Number(match[2])}`
@@ -33,7 +37,7 @@ function formatDeadline(result: EvaluationResponse): string {
 // 보유하지 않은 기술이 이 개수를 넘으면 앞의 일부만 보여주고 나머지는 "외 N개 더 보기"로 접는다.
 const MISSING_SKILLS_VISIBLE_COUNT = 3
 
-function JobCard({ result, rank, onToggleApplied, isApplyPending, applyError }: JobCardProps) {
+function JobCard({ result, rank, onToggleApplied, isApplyPending = false, applyError, scoreSecondary = false }: JobCardProps) {
   const [isMissingExpanded, setIsMissingExpanded] = useState(false)
 
   const scoreItems: ScoreItem[] = [
@@ -98,15 +102,17 @@ function JobCard({ result, rank, onToggleApplied, isApplyPending, applyError }: 
           >
             {isInsufficientInfo ? '정보 부족' : result.verdict}
           </span>
-          <label className="applied-checkbox">
-            <input
-              type="checkbox"
-              checked={result.applied}
-              disabled={isApplyPending}
-              onChange={(event) => onToggleApplied(event.target.checked)}
-            />
-            지원 완료
-          </label>
+          {onToggleApplied && (
+            <label className="applied-checkbox">
+              <input
+                type="checkbox"
+                checked={result.applied}
+                disabled={isApplyPending}
+                onChange={(event) => onToggleApplied(event.target.checked)}
+              />
+              지원 완료
+            </label>
+          )}
         </div>
       </header>
 
@@ -135,7 +141,9 @@ function JobCard({ result, rank, onToggleApplied, isApplyPending, applyError }: 
       {/* UNFIT은 종합 점수가 계산되지 않으므로(항상 0) 영역 자체를 숨긴다.
           INSUFFICIENT_INFO도 0점이지만 0점짜리 공고로 오해하지 않도록 숫자 대신 "-"를 보여준다. */}
       {!isUnfit && (
-        <div className={`job-card-total ${isScopeLimited ? 'job-card-total-partial' : ''}`}>
+        <div
+          className={`job-card-total ${isScopeLimited ? 'job-card-total-partial' : ''} ${scoreSecondary ? 'job-card-total-secondary' : ''}`}
+        >
           <span className="job-card-total-label">
             종합 점수
             {isScopeLimited && <span className="score-partial-badge">부분 평가</span>}
