@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.function.Function;
 
 @Service
 @RequiredArgsConstructor
@@ -44,12 +45,25 @@ public class EvaluationService {
                                       JobPosting jobPosting,
                                       LlmCallBreaker breaker) {
         JobRequirementExtraction extraction = jobRequirementExtractor.extract(jobPosting, breaker);
+        return judge(userProfile, skills, projects, certificates, evaluationWeight, jobPosting, extraction,
+                scoreResult -> evaluationReasoningGenerator.generate(
+                        jobPosting, extraction, userProfile, skills, projects, certificates, scoreResult, breaker));
+    }
 
+    // 추출 결과가 정해진 뒤의 판정·점수 조립. 추출·근거 생성 방식(캐시 사용 여부 등)이 다른 경로도 판정은 이 코드 하나로 한다.
+    // 근거는 점수 계산 결과가 필요해 함수로 받는다.
+    private EvaluationResult judge(UserProfile userProfile,
+                                   List<UserSkill> skills,
+                                   List<UserProject> projects,
+                                   List<UserCertificate> certificates,
+                                   EvaluationWeight evaluationWeight,
+                                   JobPosting jobPosting,
+                                   JobRequirementExtraction extraction,
+                                   Function<ScoreResult, EvaluationReasoning> reasoningGenerator) {
         ConditionCheckResult conditionCheckResult = requiredConditionChecker.check(userProfile, jobPosting, extraction);
         ScoreResult scoreResult = scoreCalculator.calculate(skills, projects, certificates, extraction);
         RequiredSkillMatch skillMatch = scoreCalculator.requiredSkillMatch(skills, projects, extraction);
-        EvaluationReasoning reasoning = evaluationReasoningGenerator.generate(
-                jobPosting, extraction, userProfile, skills, projects, certificates, scoreResult, breaker);
+        EvaluationReasoning reasoning = reasoningGenerator.apply(scoreResult);
 
         if (!conditionCheckResult.passed()) {
             return EvaluationResult.unfit(jobPosting.getId(), scoreResult, conditionCheckResult.failedReasons(),
