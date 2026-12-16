@@ -8,7 +8,10 @@ import com.jinwoo.jobfit.domain.user.dto.UserProjectRequest;
 import com.jinwoo.jobfit.domain.user.dto.UserSkillRequest;
 import com.jinwoo.jobfit.domain.user.entity.CareerLevel;
 import com.jinwoo.jobfit.domain.user.entity.EmploymentType;
-import com.jinwoo.jobfit.domain.job.repository.JobPostingRepository;
+import com.jinwoo.jobfit.domain.job.dto.JobPostingCreateRequest;
+import com.jinwoo.jobfit.domain.job.entity.CloseType;
+import com.jinwoo.jobfit.domain.job.entity.JobSource;
+import com.jinwoo.jobfit.domain.job.service.JobPostingService;
 import com.jinwoo.jobfit.domain.user.repository.EvaluationWeightRepository;
 import com.jinwoo.jobfit.domain.user.repository.JobApplicationRepository;
 import com.jinwoo.jobfit.domain.user.repository.UserCertificateRepository;
@@ -24,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.Set;
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -48,7 +52,7 @@ class UserProfileServiceTest {
     @Autowired
     private JobApplicationRepository jobApplicationRepository;
     @Autowired
-    private JobPostingRepository jobPostingRepository;
+    private JobPostingService jobPostingService;
     @Autowired
     private EntityManager entityManager;
 
@@ -65,7 +69,8 @@ class UserProfileServiceTest {
         assertThat(evaluationWeightRepository.findByUserProfileId(id)).isPresent();
 
         // 지원 완료 기록이 있어도 FK 위반 없이 함께 삭제되어야 한다.
-        Long jobPostingId = jobPostingRepository.findAll().getFirst().getId();
+        // 시드 데이터에 의존하지 않도록 테스트 전용 공고를 만든다. 클래스의 @Transactional로 테스트 후 롤백되어 정리된다.
+        Long jobPostingId = jobPostingService.create(newJobPostingRequest("test-profile-delete-" + UUID.randomUUID())).id();
         jobApplicationService.markApplied(id, jobPostingId);
         entityManager.flush();
         entityManager.clear();
@@ -94,6 +99,23 @@ class UserProfileServiceTest {
                 List.of(new UserProjectRequest("JobFit", "채용 적합도 서비스", List.of("spring", "jpa"))),
                 List.of(new UserCertificateRequest("OPIc", "IH", LocalDate.of(2024, 3, 15))),
                 new EvaluationWeightRequest(40, 30, 20, 10)
+        );
+    }
+
+    private JobPostingCreateRequest newJobPostingRequest(String externalId) {
+        return new JobPostingCreateRequest(
+                JobSource.SARAMIN,
+                externalId,
+                "테스트회사",
+                "프로필 삭제 테스트 공고",
+                "https://example.com/" + externalId,
+                "서울",
+                "신입",
+                "학력무관",
+                "Java",
+                "Java 백엔드 개발자를 모집합니다.",
+                CloseType.ALWAYS_OPEN,
+                null
         );
     }
 }
