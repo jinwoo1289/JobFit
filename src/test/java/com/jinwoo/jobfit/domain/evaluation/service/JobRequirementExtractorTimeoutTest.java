@@ -3,6 +3,7 @@ package com.jinwoo.jobfit.domain.evaluation.service;
 import com.jinwoo.jobfit.domain.evaluation.client.OpenAiLlmClient;
 import com.jinwoo.jobfit.domain.evaluation.client.OpenAiStubServer;
 import com.jinwoo.jobfit.domain.evaluation.entity.JobRequirementExtractionEntity;
+import com.jinwoo.jobfit.domain.evaluation.exception.LlmTimeoutException;
 import com.jinwoo.jobfit.domain.evaluation.repository.JobRequirementExtractionRepository;
 import com.jinwoo.jobfit.domain.evaluation.vo.JobCategory;
 import com.jinwoo.jobfit.domain.evaluation.vo.JobRequirementExtraction;
@@ -21,6 +22,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * 실제 OpenAiLlmClient가 read 타임아웃으로 실패할 때, 추출기의 기존 장애 처리 흐름(breaker 집계, 옛 캐시 유지,
@@ -92,6 +94,16 @@ class JobRequirementExtractorTimeoutTest {
         assertThat(stub.requestCount()).isEqualTo(1);
         assertThat(extraction.requiredSkills()).isEmpty();
         assertThat(extraction.jobCategory()).isNull();
+        Mockito.verify(repository, Mockito.never()).save(Mockito.any());
+    }
+
+    // 재추출 경로는 LLM 실패를 LlmResponseException으로 알린다. 타임아웃은 이미 그 계열이므로 다시 감싸지 않고 타입을 유지한다.
+    @Test
+    void reExtract_timeout_propagatesLlmTimeoutExceptionWithoutRewrapping() {
+        JobRequirementExtractionRepository repository = neverCachedRepository();
+
+        assertThatThrownBy(() -> extractorWith(repository).reExtract(jobPosting()))
+                .isExactlyInstanceOf(LlmTimeoutException.class);
         Mockito.verify(repository, Mockito.never()).save(Mockito.any());
     }
 

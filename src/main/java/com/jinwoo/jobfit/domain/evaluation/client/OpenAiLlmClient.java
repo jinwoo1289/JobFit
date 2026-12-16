@@ -46,6 +46,8 @@ public class OpenAiLlmClient implements LlmClient {
                 .connectTimeout(connectTimeout)
                 .build();
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
+        // read 타임아웃은 요청 전송부터의 전체 대기 시간이다(spring-web 7.0.8 JdkClientHttpRequest: 만료 시 응답 대기 취소, 본문 수신 중이면 스트림을 닫음).
+        // 본문 수신 중 만료되면 HttpTimeoutException이 아닌 RestClientException(IOException: closed)이 나 LlmTimeoutException으로 분류되지 않는다. 스트리밍 전환 시 재검토.
         requestFactory.setReadTimeout(readTimeout);
 
         this.restClient = RestClient.builder()
