@@ -59,6 +59,21 @@ class InstantEvaluationRateLimiterTest {
     }
 
     @Test
+    void acquire_nextDayInSeoul_resetsGlobalCount() {
+        MutableClock clock = new MutableClock(clockAt(2026, 12, 16, 23).instant());
+        InstantEvaluationRateLimiter limiter = new InstantEvaluationRateLimiter(clock);
+        for (int i = 0; i < InstantEvaluationRateLimiter.GLOBAL_DAILY_LIMIT; i++) {
+            limiter.acquire("10.0.0." + i);
+        }
+        assertThatThrownBy(() -> limiter.acquire("10.0.1.1")).hasMessageContaining("서비스 전체");
+
+        clock.set(clockAt(2026, 12, 17, 0).instant().plusSeconds(60));
+
+        // 전날 상한까지 쓴 전체 횟수도 서울 자정이 지나면 초기화된다.
+        assertThatCode(() -> limiter.acquire("10.0.1.1")).doesNotThrowAnyException();
+    }
+
+    @Test
     void acquire_rejectedRequest_doesNotConsumeGlobalCount() {
         InstantEvaluationRateLimiter limiter = new InstantEvaluationRateLimiter(clockAt(2026, 12, 16, 10));
         for (int i = 0; i < InstantEvaluationRateLimiter.PER_IP_DAILY_LIMIT; i++) {
