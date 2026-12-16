@@ -47,3 +47,4 @@ replay_pid*.log
 ### 채용공고 원문 (저작권, 로컬 전용) ###
 src/main/resources/seed/jobs.json
 eval/postings.json
+*.dump
