@@ -699,7 +699,10 @@
 
 .profile-editor input,
 .profile-editor select,
-.profile-editor textarea {
+.profile-editor textarea,
+.instant-evaluation input:not([type='range']),
+.instant-evaluation select,
+.instant-evaluation textarea {
   width: 100%;
   min-width: 0;
   padding: 8px 10px;
@@ -714,12 +717,16 @@
 
 .profile-editor input:disabled,
 .profile-editor select:disabled,
-.profile-editor textarea:disabled {
+.profile-editor textarea:disabled,
+.instant-evaluation input:not([type='range']):disabled,
+.instant-evaluation select:disabled,
+.instant-evaluation textarea:disabled {
   background: #f7f8fa;
   color: #444;
 }
 
-.profile-editor textarea {
+.profile-editor textarea,
+.instant-evaluation textarea {
   resize: vertical;
 }
 
@@ -840,14 +847,16 @@
   cursor: pointer;
 }
 
-.profile-editor .tag-input-field {
+.profile-editor .tag-input-field,
+.instant-evaluation .tag-input-field {
   flex: 1;
   min-width: 120px;
   padding: 4px;
   border: none;
 }
 
-.profile-editor .tag-input-field:focus {
+.profile-editor .tag-input-field:focus,
+.instant-evaluation .tag-input-field:focus {
   outline: none;
 }
 
@@ -873,7 +882,8 @@
   padding: 6px 0;
 }
 
-.profile-editor .checkbox-option {
+.profile-editor .checkbox-option,
+.instant-evaluation .checkbox-option {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -881,7 +891,8 @@
   cursor: pointer;
 }
 
-.profile-editor .checkbox-option input {
+.profile-editor .checkbox-option input,
+.instant-evaluation .checkbox-option input {
   width: auto;
   margin: 0;
   accent-color: #2f6feb;
@@ -891,4 +902,244 @@
   font-size: 12px;
   font-weight: 400;
   color: #666;
+}
+
+/* 즉석 평가
+   글자 크기 위계: 판정 제목 22 > 섹션 제목 18 > 라벨 14(600) > 본문·입력 14 > 안내 13 > 보조 12
+   여백: 섹션 사이 20, 섹션 안쪽 20·24, 필드 사이 16, 라벨과 입력 사이 6 */
+
+.instant-evaluation {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.instant-section {
+  background: #fff;
+  border: 1px solid #e2e4e8;
+  border-radius: 12px;
+  padding: 20px 24px;
+}
+
+.instant-section-header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.instant-section-header p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #666;
+}
+
+.instant-fieldset {
+  margin: 16px 0 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.instant-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.instant-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.instant-label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.instant-required {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 500;
+  color: #2f6feb;
+}
+
+.instant-counter {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 400;
+  color: #888;
+  font-variant-numeric: tabular-nums;
+}
+
+.instant-counter-over {
+  color: #c0392b;
+  font-weight: 600;
+}
+
+.instant-field-note {
+  margin: 0;
+  font-size: 12px;
+  color: #666;
+}
+
+.instant-evaluation textarea {
+  min-height: 240px;
+  line-height: 1.6;
+}
+
+.instant-privacy-notice {
+  margin: -6px 0 0;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: #2f4f8f;
+  background: #eef4ff;
+  border-radius: 8px;
+}
+
+.instant-profile-summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.instant-profile-summary::-webkit-details-marker {
+  display: none;
+}
+
+.instant-profile-summary h2::after {
+  content: ' ▾';
+  font-size: 14px;
+  color: #888;
+}
+
+.instant-profile:not([open]) .instant-profile-summary h2::after {
+  content: ' ▸';
+}
+
+.instant-profile-storage {
+  margin: 12px 0 16px;
+}
+
+/* 프로필 편집기의 섹션 카드를 즉석 평가 카드 안에 그대로 넣으면 카드가 겹쳐 보여, 안쪽 섹션은 구분선으로만 나눈다. */
+.instant-profile-fields .profile-section,
+.instant-profile-fields .weights-panel {
+  padding: 16px 0 0;
+  border: none;
+  border-top: 1px solid #eceef1;
+  border-radius: 0;
+}
+
+.instant-profile-fields .profile-section h2,
+.instant-profile-fields .weights-header h2 {
+  font-size: 16px;
+}
+
+.instant-submit-bar {
+  margin: 0;
+  flex-wrap: wrap;
+}
+
+.instant-loading-hint {
+  font-size: 13px;
+  color: #666;
+}
+
+.instant-result {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scroll-margin-top: 16px;
+}
+
+.instant-verdict {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  border: 1px solid;
+}
+
+.instant-verdict-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0.8;
+}
+
+.instant-verdict-title {
+  font-size: 22px;
+  line-height: 1.3;
+}
+
+.instant-verdict-reason {
+  font-size: 14px;
+}
+
+.instant-verdict-fit {
+  background: #e8f6ee;
+  border-color: #bfe5cd;
+  color: #1e7b45;
+}
+
+.instant-verdict-unfit {
+  background: #fdecea;
+  border-color: #f5c6c0;
+  color: #a93226;
+}
+
+.instant-verdict-insufficient {
+  background: #f1f3f6;
+  border-color: #e2e4e8;
+  color: #495057;
+}
+
+.instant-verdict-note {
+  margin: -4px 0 0;
+  padding: 0 4px;
+  font-size: 12px;
+  color: #666;
+}
+
+.instant-fallback-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  background: #fff8e6;
+  border: 1px solid #f3dca2;
+  border-radius: 8px;
+  color: #7a5a00;
+  font-size: 13px;
+}
+
+.instant-fallback-notice strong {
+  font-size: 14px;
+}
+
+/* 판정을 먼저 보여 주는 화면에서는 종합 점수를 보조 정보로 낮춘다. */
+.job-card-total-secondary {
+  padding: 6px 10px;
+  font-size: 13px;
+  color: #555;
+}
+
+.job-card-total-secondary strong {
+  font-size: 15px;
+}
+
+@media (max-width: 600px) {
+  .instant-section {
+    padding: 16px;
+  }
+
+  .instant-verdict-title {
+    font-size: 19px;
+  }
 }

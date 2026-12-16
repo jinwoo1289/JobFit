@@ -141,6 +141,15 @@ public class EvaluationReasoningGenerator {
         return withCheckPoints(ruleBased, checkPoints);
     }
 
+    // LLM을 부르지 않고 규칙 기반 근거(충족/미충족)만 만든다. checkPoints는 비어 있다.
+    // 즉석 평가는 요청마다 캐시 없이 LLM을 불러야 해서, 호출 수와 응답 시간을 줄이려고 근거 생성 LLM을 쓰지 않는다.
+    public EvaluationReasoning generateRuleBasedOnly(JobRequirementExtraction extraction,
+                                                     List<UserSkill> skills,
+                                                     List<UserProject> projects) {
+        SkillMatchResult matchResult = skillScoreCalculator.matchDetailForGroups(skills, projects, extraction.requiredSkillGroups());
+        return ruleBasedReasoning(projects, matchResult);
+    }
+
     private CheckPointsCacheKey cacheKey(JobPosting jobPosting,
                                          JobRequirementExtraction extraction,
                                          UserProfile userProfile,

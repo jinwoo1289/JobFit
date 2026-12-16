@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { evaluateAll, markApplied, unmarkApplied, updateWeights } from './api'
 import JobCard from './components/JobCard'
+import InstantEvaluation from './components/InstantEvaluation'
 import JobCardSkeleton from './components/JobCardSkeleton'
 import ProfileEditor from './components/ProfileEditor'
 import WeightSliders from './components/WeightSliders'
@@ -45,7 +46,13 @@ function parseUserProfileId(value: string | undefined): number | null {
   return value && Number.isInteger(id) && id > 0 ? id : null
 }
 
-type View = 'evaluate' | 'profile'
+type View = 'evaluate' | 'profile' | 'instant'
+
+const VIEW_DESCRIPTIONS: Record<View, string> = {
+  evaluate: '가중치를 조정하고 재평가하여 추천 공고를 확인하세요.',
+  profile: '평가에 쓰이는 프로필을 확인하고 수정하세요.',
+  instant: '공고 링크와 본문을 붙여 넣으면 바로 판정해 드려요. 로그인 없이 쓸 수 있고, 공고는 저장하지 않아요.',
+}
 
 function App() {
   const [view, setView] = useState<View>('evaluate')
@@ -175,11 +182,7 @@ function App() {
     <div className="app">
       <header className="app-header">
         <h1>JobFit</h1>
-        <p>
-          {view === 'evaluate'
-            ? '가중치를 조정하고 재평가하여 추천 공고를 확인하세요.'
-            : '평가에 쓰이는 프로필을 확인하고 수정하세요.'}
-        </p>
+        <p>{VIEW_DESCRIPTIONS[view]}</p>
       </header>
 
       <nav className="view-tabs" aria-label="화면 전환">
@@ -197,6 +200,13 @@ function App() {
         >
           프로필
         </button>
+        <button
+          className={`view-tab ${view === 'instant' ? 'view-tab-active' : ''}`}
+          onClick={() => setView('instant')}
+          aria-current={view === 'instant' ? 'page' : undefined}
+        >
+          공고 붙여넣고 바로 평가
+        </button>
       </nav>
 
       {!isNoticeDismissed && (
@@ -210,12 +220,14 @@ function App() {
         </div>
       )}
 
-      {USER_PROFILE_ID === null && (
+      {USER_PROFILE_ID === null && view !== 'instant' && (
         <div className="config-error" role="alert">
           설정 오류: VITE_USER_PROFILE_ID 환경변수가 없거나 올바르지 않습니다. 빌드 환경에 프로필 id를 설정한 뒤 다시
           배포하세요.
         </div>
       )}
+
+      {view === 'instant' && <InstantEvaluation />}
 
       {view === 'profile' && USER_PROFILE_ID !== null && (
         <ProfileEditor userProfileId={USER_PROFILE_ID} onSaved={() => setIsProfileChangedSinceEvaluation(true)} />
