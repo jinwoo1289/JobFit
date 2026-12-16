@@ -43,3 +43,8 @@ replay_pid*.log
 
 ### Claude Code ###
 .claude/settings.local.json
+
+### 채용공고 원문 (저작권, 로컬 전용) ###
+src/main/resources/seed/jobs.json
+eval/postings.json
+*.dump

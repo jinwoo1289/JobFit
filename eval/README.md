@@ -58,7 +58,7 @@ LLM이 채용 공고에서 뽑은 필수/우대 기술이 정답셋과 얼마나
 |---|---|
 | `ground_truth.json` | 공고 31개 정답 라벨 (`jobPostingId`는 로컬 DB 기준) |
 | `labeling_rules.md` | 라벨링 기준 |
-| `postings.json` | 공고 원문 (오류 원인 분류에 사용) |
+| `postings.json` | 공고 원문 (오류 원인 분류에 사용). **로컬 전용, 레포 미포함** (저작권). 없으면 채점은 그대로 하고 원인 분류만 `UNCLASSIFIED`로 둔다 |
 | `vocab.json` | 채점용 별칭, 개념어, 자격증 패턴 |
 | `score.py` | 채점과 오류 원인 분류 |
 | `predictions/vN.json` | 버전별 추출 결과 (`raw`에 후처리 전 원본 포함) |

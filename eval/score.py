@@ -127,10 +127,12 @@ def prf(tp, fp, fn):
 # ---------------------------------------------------------------- 채점
 
 def score(gt, preds, postings, norm, concepts, certs):
+    """postings가 None이면(원문 파일 없음) 채점은 그대로 하고, 원문 대조가 필요한 원인 분류만 UNCLASSIFIED로 둔다."""
     rows, errors = [], []
+    has_text = postings is not None
     for g in gt:
         pid = g["jobPostingId"]
-        post = postings.get(g["externalId"], {})
+        post = postings.get(g["externalId"], {}) if has_text else {}
         text = post.get("description", "") or ""
         keywords = post.get("keywords", "") or ""
         p = preds.get(pid)
@@ -178,6 +180,8 @@ def score(gt, preds, postings, norm, concepts, certs):
                 add("FP", s, "CONCEPT_WORD")
             elif any(c.search(s) for c in certs):
                 add("FP", s, "CERTIFICATE")
+            elif not has_text:
+                add("FP", s, "UNCLASSIFIED", "원문 없음")
             elif not kinds:
                 in_kw = any(mention_pattern(f).search(keywords) for f in forms)
                 add("FP", s, "KEYWORDS_LEAK" if in_kw else "NOT_IN_TEXT",
@@ -188,7 +192,9 @@ def score(gt, preds, postings, norm, concepts, certs):
         # 누락 (정답 기술을 아예 못 뽑음)
         for s in sorted(G - P):
             kinds = find_sections(text, norm.surface_forms(s))
-            if not kinds:
+            if not has_text:
+                cause = "UNCLASSIFIED"
+            elif not kinds:
                 cause = "MISSED_DERIVED"   # RDBMS→SQL처럼 규칙으로 만든 정답
             elif "required" in kinds or "mixed" in kinds:
                 cause = "MISSED_REQ_SECTION"
@@ -272,6 +278,8 @@ def render(name, meta, rows, errors, compare=None):
         ("FN", "MISSED_DUTY_STACK"): "주요업무/기술스택에만 있는 기술을 못 뽑음",
         ("FN", "MISSED_DERIVED"): "RDBMS→SQL처럼 규칙으로 만든 정답을 못 맞춤",
         ("FN", "MISSING_PREDICTION"): "추출 실패나 예측 누락",
+        ("FP", "UNCLASSIFIED"): "원문(postings.json)이 없어 원인 분류 안 함",
+        ("FN", "UNCLASSIFIED"): "원문(postings.json)이 없어 원인 분류 안 함",
         ("SWAP", "REQ_AS_PREF"): "필수를 우대로 넣음",
         ("SWAP", "PREF_AS_REQ"): "우대를 필수로 넣음",
         ("NORM", "ALIAS_MATCH"): "표기가 달라 별칭으로 맞춤 (오류 아님)",
@@ -309,7 +317,12 @@ def main():
     a = ap.parse_args()
 
     gt = json.loads(Path(a.gt).read_text(encoding="utf-8"))
-    postings = {p["externalId"]: p for p in json.loads(Path(a.postings).read_text(encoding="utf-8"))}
+    # postings.json(공고 원문)은 저작권 문제로 레포에 포함하지 않는다. 없으면 오류 원인 분류만 건너뛴다.
+    if Path(a.postings).exists():
+        postings = {p["externalId"]: p for p in json.loads(Path(a.postings).read_text(encoding="utf-8"))}
+    else:
+        postings = None
+        print(f"[참고] {a.postings} 없음 - 오류 원인 분류(원문 대조)를 건너뜀")
     aliases, concepts, certs = load_vocab(a.vocab)
     norm = Normalizer(aliases, [s for g in gt for s in g["required"] + g["preferred"]])
 

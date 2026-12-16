@@ -32,16 +32,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * JobRequirementExtractor의 개념어 후처리 필터를 LLM 호출 없이(FakeLlmClient 역할의 람다) 검증한다.
- * 파수에이아이(55234023), 원테크스탑(55205788) 공고의 실제 [주요 기술]/키워드를 기준으로 한다.
+ * 파수에이아이(55234023), 원테크스탑(55205788) 공고의 기술 나열 방식을 본떠 만든 합성 픽스처를 쓴다(원문은 레포에 두지 않음).
  */
 class JobRequirementExtractorTest {
 
     private final JobRequirementParser jobRequirementParser = new JobRequirementParser();
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    // 파수에이아이(55234023) [주요 기술]: "Java, Spring Framework, RDBMS/SQL, React.js, Redux, TypeScript, HTTP,
-    // 웹 보안 (SSL, XSS, CORS), 비동기 프로그래밍, 데이터 시각화, 동시성 프로그래밍, 네트워크 통신 프로그래밍"
-    // 처럼 구체적 기술명과 개념어가 한 섹션에 섞여 있을 때, 개념어만 제거되어야 한다.
+    // 파수에이아이(55234023)의 기술 섹션처럼 Java·React.js 같은 구체적 기술명과 동시성 프로그래밍·데이터 시각화 같은
+    // 개념어가 한 섹션에 섞여 있을 때, 개념어만 제거되어야 한다.
     @Test
     void extract_pasuAiPosting_removesConceptSkillsFromRequiredSkills() {
         JobPosting jobPosting = pasuAiJobPosting();
@@ -70,7 +69,7 @@ class JobRequirementExtractorTest {
         assertThat(extraction.preferredSkills()).containsExactly("Redux");
     }
 
-    // 파수에이아이(55234023) [주요 기술]의 "HTTP, 웹 보안 (SSL, XSS, CORS)"에서 괄호 안 보안 개념까지 기술로 뽑히는 경우.
+    // 파수에이아이(55234023)처럼 웹 보안 항목 괄호 안에 SSL·XSS·CORS 같은 보안 개념이 적혀 있어, HTTP와 함께 기술로 뽑히는 경우.
     // LLM이 표기를 바꿔 내보내도 걸러지도록 대소문자와 무관하게 제거되어야 한다.
     @Test
     void extract_pasuAiPosting_removesWebProtocolAndSecurityConceptsIgnoringCase() {
@@ -100,7 +99,8 @@ class JobRequirementExtractorTest {
         assertThat(extraction.requiredSkills()).containsExactly("HTTP/2", "OpenSSL", "Spring Security");
     }
 
-    // 원테크스탑(55205788)은 핵심 기술 스택만 나열된 경우로, 필터가 멀쩡한 기술명을 지우지 않는지 확인한다.
+    // 원테크스탑(55205788)은 자격요건에 기술 조건이 없고 우대사항에만 기술 스택이 나열된 경우로(그래서 스텁도 requiredSkills는 비어 있다),
+    // 필터가 멀쩡한 기술명을 지우지 않는지 확인한다.
     // 함께 나열된 CI/CD는 방법론이라 프롬프트 금지어인데도 다시 추출된 적이 있어 후처리로 제거되어야 한다.
     @Test
     void extract_wonTechStopPosting_keepsAllSkillsExceptCiCd() {
@@ -132,7 +132,7 @@ class JobRequirementExtractorTest {
         assertThat(extraction.preferredSkills()).containsExactly("Docker");
     }
 
-    // 링크알파코리아(54428738) [등록된 키워드]: "Python,TypeScript,LLM,AI Agent,MCP,..."
+    // 링크알파코리아(54428738)의 등록 키워드에는 Python·TypeScript·MCP 같은 기술명과 LLM·AI Agent 같은 분야명·개념어가 섞여 있다.
     // 분야명 "LLM"/"AI"뿐 아니라 "AI Agent"처럼 복합어여도 개념어 목록에 있으면 제거하고, MCP 같은 구체적인 기술명은 남긴다.
     // 블록리스트는 여전히 정확히 일치할 때만 제거하므로, 목록에 없는 복합어는 보존된다.
     // (평가 라벨링 규칙과 같은 기준을 쓰도록 "AI Agent"를 개념어 목록에 추가했다.)
@@ -595,14 +595,11 @@ class JobRequirementExtractorTest {
                 "대졸(4년) 이상(예정자가능)",
                 "Java,Spring,RDBMS,SQL,React,Redux,TypeScript,HTTP,MSA,웹보안,CORS,동시성",
                 """
-                [직무: 서버 / 1. 데이터 및 AI 보안 솔루션 (백엔드, 프론트엔드)] - 파수 AI 채용
-
                 [담당업무]
-                - Java 기반 백엔드 프로그램 설계·개발
-                - 마이크로서비스 아키텍처 백엔드 설계·개발
+                - 보안 솔루션 서버 개발
 
                 [주요 기술]
-                Java, Spring Framework, RDBMS/SQL, React.js, Redux, TypeScript, HTTP, 웹 보안 (SSL, XSS, CORS), 비동기 프로그래밍, 데이터 시각화, 동시성 프로그래밍, 네트워크 통신 프로그래밍
+                구체적 기술명(Java, Spring Framework, React.js, TypeScript 등)과 개념 지식(HTTP, 웹 보안(SSL·XSS·CORS), 동시성 프로그래밍 등)을 함께 나열
                 """,
                 CloseType.FIXED_DATE,
                 LocalDateTime.parse("2026-10-25T23:59:59")
@@ -621,13 +618,13 @@ class JobRequirementExtractorTest {
                 "학력무관",
                 "SQL,ERP,그룹웨어,시스템운영,모니터링,데이터베이스,백업복구,장애처리",
                 """
-                [모집분야] IT(시스템 운영), 정규직
+                [모집분야] IT 직군, 정규직
 
                 [직무수행내용]
-                - 업무전산시스템(그룹웨어, ERP) 고도화 등 정보시스템 개발 및 운영 관련 업무
+                - 사내 전산 시스템 개발과 운영
 
                 [가점사항]
-                - (자격증) 정보처리기사, 정보처리산업기사
+                - 정보처리 계열 자격증 보유
                 """,
                 CloseType.FIXED_DATE,
                 LocalDateTime.parse("2026-10-20T23:59:59")
@@ -670,15 +667,12 @@ class JobRequirementExtractorTest {
                 "Python,TypeScript,LLM,AI Agent,MCP,Claude Code,Cursor,PostgreSQL,AWS,Azure,GCP,React,Next.js",
                 """
                 [주요업무]
-                - AI 에이전트를 설계, 구현, 운영
-                - MCP 도구, 실패 처리, 재시도, 관측 가능성까지 책임
+                - AI 에이전트 백엔드 개발
 
                 [자격요건]
-                - 백엔드 개발 경력 5년 이상 또는 이에 준하는 실력을 갖춘 분
-                - Python과 TypeScript를 활용해 백엔드를 만들 수 있는 분
-                - LLM 또는 AI 에이전트를 실제 프로덕션 환경에서 빌드하고 운영해본 분
-                - PostgreSQL 등 RDBMS와 비동기 처리, 큐 기반 아키텍처에 대한 실무 이해가 있는 분
-                - AWS, Azure, GCP 중 하나 이상에서 프로덕션 서비스를 배포하고 운영해본 분
+                - 백엔드 실무 경력 5년 이상(동등한 역량 포함)
+                - Python, TypeScript로 서버 개발 가능
+                - LLM 기반 서비스 운영 경험
                 """,
                 CloseType.FIXED_DATE,
                 LocalDateTime.parse("2026-08-15T23:59:59")
@@ -697,18 +691,12 @@ class JobRequirementExtractorTest {
                 "대졸(4년) 이상(예정자가능)",
                 "Java,Python,Node.js,NestJS,Next.js,React,JSP,PostgreSQL,Oracle,GCP,Git,CI/CD",
                 """
-                [직무: Application Developer (Frontend/Backend Developer)]
-
                 [자격요건]
-                - 4년제 대학교 졸업자 (졸업예정자 가능)
-                - 영어 가능자 (TOEIC 850 이상)
+                - 4년제 대학 졸업(예정)
+                - 영어로 업무 소통 가능
 
                 [우대사항]
-                - 핵심 기술 스택 (아래 기술 중 하나 이상 활용 경험 보유자)
-                  - Frontend: NextJs, Reactjs, Jsp 등
-                  - Backend: Nestjs, Nodejs, Java, Python 등
-                  - DB: Postgresql, Oracle 등 관계형 데이터베이스
-                  - Cloud(GCP) 활용 경험 또는 Git(Github), CI/CD에 대한 기본적인 이해
+                - 아래 기술 중 하나 이상 사용 경험: Next.js, React, JSP, NestJS, Node.js, Java, Python, PostgreSQL, Oracle, GCP, Git, CI/CD
                 """,
                 CloseType.FIXED_DATE,
                 LocalDateTime.parse("2026-10-19T23:59:59")
