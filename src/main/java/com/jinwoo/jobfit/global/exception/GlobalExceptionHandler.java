@@ -1,6 +1,7 @@
 package com.jinwoo.jobfit.global.exception;
 
 import com.jinwoo.jobfit.domain.evaluation.exception.LlmResponseException;
+import com.jinwoo.jobfit.domain.instant.exception.InstantEvaluationLimitExceededException;
 import com.jinwoo.jobfit.domain.job.exception.DuplicateJobPostingException;
 import com.jinwoo.jobfit.domain.job.exception.JobPostingNotFoundException;
 import com.jinwoo.jobfit.domain.user.exception.InvalidEvaluationWeightException;
@@ -63,6 +64,15 @@ public class GlobalExceptionHandler {
                 .body(ErrorResponse.of(HttpStatus.NOT_FOUND, e.getMessage()));
     }
 
+    @ExceptionHandler(InstantEvaluationLimitExceededException.class)
+    public ResponseEntity<ErrorResponse> handleInstantEvaluationLimitExceeded(InstantEvaluationLimitExceededException e) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .body(ErrorResponse.of(HttpStatus.TOO_MANY_REQUESTS, e.getMessage()));
+    }
+
+    // 즉석 평가는 LLM 추출 실패(타임아웃 포함)를 정규식 fallback + 200(fallbackReason)으로 처리하므로 이 핸들러를 타지 않는다.
+    // 타임아웃을 504로 따로 매핑하지 않은 이유: 실패를 응답 상태로 돌려주는 경로(재추출)는 기존 502로 충분하고,
+    // 사용자에게 보이는 즉석 평가는 결과를 내면서 시간 초과/AI 오류를 fallbackReason으로 구분한다.
     @ExceptionHandler(LlmResponseException.class)
     public ResponseEntity<ErrorResponse> handleLlmResponse(LlmResponseException e) {
         return ResponseEntity.status(HttpStatus.BAD_GATEWAY)

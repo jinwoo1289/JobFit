@@ -19,9 +19,12 @@ import com.jinwoo.jobfit.domain.evaluation.client.JsonSchemaFormat;
 import com.jinwoo.jobfit.domain.evaluation.client.LlmClient;
 import com.jinwoo.jobfit.domain.evaluation.entity.JobRequirementExtractionEntity;
 import com.jinwoo.jobfit.domain.evaluation.exception.LlmResponseException;
+import com.jinwoo.jobfit.domain.evaluation.exception.LlmTimeoutException;
 import com.jinwoo.jobfit.domain.evaluation.repository.JobRequirementExtractionRepository;
 import com.jinwoo.jobfit.domain.evaluation.vo.JobCategory;
 import com.jinwoo.jobfit.domain.evaluation.vo.ExperienceLevelType;
+import com.jinwoo.jobfit.domain.evaluation.vo.ExtractionAttempt;
+import com.jinwoo.jobfit.domain.evaluation.vo.ExtractionFailureReason;
 import com.jinwoo.jobfit.domain.evaluation.vo.JobRequirement;
 import com.jinwoo.jobfit.domain.evaluation.vo.JobRequirementExtraction;
 import com.jinwoo.jobfit.domain.evaluation.vo.JobRequirementReExtraction;
@@ -315,6 +318,22 @@ public class JobRequirementExtractor {
         }
         // fallback 결과는 저장하지 않는다. LLM 장애가 해소되면 다음 평가에서 다시 시도하도록 하기 위함.
         return fallback(jobPosting);
+    }
+
+    // 캐시를 읽거나 쓰지 않고 한 번만 추출한다(즉석 평가용: 저장하지 않는 임시 공고라 캐시 키가 없다).
+    // 실패하면 평가 경로와 같은 정규식 fallback을 쓰고, 화면 안내를 위해 실패 이유(시간 초과/그 밖의 오류)를 함께 돌려준다.
+    // 요청 하나에 공고 하나라 breaker는 쓰지 않는다. 트랜잭션도 열지 않는다(DB 접근 없음).
+    // 로그에는 공고 본문이 남지 않도록 예외 타입만 남긴다.
+    public ExtractionAttempt extractWithoutCache(JobPosting jobPosting) {
+        try {
+            return ExtractionAttempt.success(requestExtraction(jobPosting));
+        } catch (LlmTimeoutException e) {
+            log.warn("즉석 평가 LLM 추출 시간 초과, 정규식 fallback 사용");
+            return ExtractionAttempt.fallback(fallback(jobPosting), ExtractionFailureReason.TIMEOUT);
+        } catch (RuntimeException e) {
+            log.warn("즉석 평가 LLM 추출 실패, 정규식 fallback 사용: 예외={}", e.getClass().getSimpleName());
+            return ExtractionAttempt.fallback(fallback(jobPosting), ExtractionFailureReason.LLM_ERROR);
+        }
     }
 
     // 캐시와 프롬프트 버전에 관계없이 다시 추출해 캐시 행을 덮어쓴다. 특정 공고의 추출 결과를 점검·교정할 때 쓴다.

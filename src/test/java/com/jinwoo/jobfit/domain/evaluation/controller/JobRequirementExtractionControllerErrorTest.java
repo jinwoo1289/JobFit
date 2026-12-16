@@ -15,7 +15,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * 재추출 중 타임아웃이 나도 LlmResponseException 핸들러를 타 502로 응답하는지 확인한다.
- * LlmTimeoutException 전용 핸들러는 없고, 504 매핑은 즉석 평가 PR에서 다시 판단하기로 했다.
+ * LlmTimeoutException 전용 핸들러(504)는 두지 않는다. 즉석 평가는 타임아웃을 정규식 fallback + 200(fallbackReason=TIMEOUT)으로
+ * 처리해 이 경로를 타지 않으므로, 실패를 상태 코드로 돌려주는 재추출은 기존 502로 충분하다고 판단했다.
  */
 class JobRequirementExtractionControllerErrorTest {
 
