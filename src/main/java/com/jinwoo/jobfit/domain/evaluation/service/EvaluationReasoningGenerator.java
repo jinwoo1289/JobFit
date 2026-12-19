@@ -2,10 +2,12 @@ package com.jinwoo.jobfit.domain.evaluation.service;
 
 import com.jinwoo.jobfit.domain.evaluation.client.LlmClient;
 import com.jinwoo.jobfit.domain.evaluation.entity.EvaluationReasoningCacheEntity;
+import com.jinwoo.jobfit.domain.evaluation.entity.LlmCallType;
 import com.jinwoo.jobfit.domain.evaluation.repository.EvaluationReasoningCacheRepository;
 import com.jinwoo.jobfit.domain.evaluation.vo.CheckPointsCacheKey;
 import com.jinwoo.jobfit.domain.evaluation.vo.EvaluationReasoning;
 import com.jinwoo.jobfit.domain.evaluation.vo.JobRequirementExtraction;
+import com.jinwoo.jobfit.domain.evaluation.vo.LlmCallTag;
 import com.jinwoo.jobfit.domain.evaluation.vo.ScoreResult;
 import com.jinwoo.jobfit.domain.evaluation.vo.SkillMatchResult;
 import com.jinwoo.jobfit.domain.job.entity.JobPosting;
@@ -125,7 +127,8 @@ public class EvaluationReasoningGenerator {
         List<String> checkPoints;
         try {
             String response = llmClient.complete(SYSTEM_PROMPT,
-                    buildUserPrompt(jobPosting, extraction, userProfile, skills, projects, certificates, scoreResult, matchResult));
+                    buildUserPrompt(jobPosting, extraction, userProfile, skills, projects, certificates, scoreResult, matchResult),
+                    new LlmCallTag(LlmCallType.REASONING, REASONING_PROMPT_VERSION, jobPosting.getId()));
             EvaluationReasoning llmReasoning = objectMapper.readValue(response, EvaluationReasoning.class);
             // 충족/미충족 문장은 LLM이 매번 다르게 쓰지 않도록 규칙 기반 결과로 고정하고, LLM 응답에서는 checkPoints만 사용한다.
             checkPoints = llmReasoning.checkPoints() == null ? List.of() : llmReasoning.checkPoints();

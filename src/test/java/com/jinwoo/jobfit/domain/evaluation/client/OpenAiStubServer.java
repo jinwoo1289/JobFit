@@ -22,7 +22,7 @@ public class OpenAiStubServer implements AutoCloseable {
     private final ExecutorService executor;
     private final AtomicInteger requestCount = new AtomicInteger();
 
-    private OpenAiStubServer(Duration responseDelay, String content) {
+    private OpenAiStubServer(Duration responseDelay, String responseJson) {
         try {
             server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         } catch (IOException e) {
@@ -40,7 +40,7 @@ public class OpenAiStubServer implements AutoCloseable {
                 exchange.close();
                 return;
             }
-            byte[] body = chatCompletionBody(content).getBytes(StandardCharsets.UTF_8);
+            byte[] body = responseJson.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
             exchange.sendResponseHeaders(200, body.length);
             try (OutputStream out = exchange.getResponseBody()) {
@@ -51,7 +51,12 @@ public class OpenAiStubServer implements AutoCloseable {
     }
 
     public static OpenAiStubServer respondingAfter(Duration responseDelay, String content) {
-        return new OpenAiStubServer(responseDelay, content);
+        return new OpenAiStubServer(responseDelay, chatCompletionBody(content));
+    }
+
+    // usage 파싱 등 응답 본문 전체를 정해야 하는 테스트용. 지연 없이 주어진 JSON을 그대로 돌려준다.
+    public static OpenAiStubServer respondingWithJson(String responseJson) {
+        return new OpenAiStubServer(Duration.ZERO, responseJson);
     }
 
     public String baseUrl() {

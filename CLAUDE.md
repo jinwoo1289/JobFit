@@ -23,7 +23,7 @@ global/
 - DTO는 record로 작성하고, `toEntity()` / `from()` 정적 팩토리로 엔티티 변환 책임을 DTO에 둔다.
 - 예외는 도메인별 커스텀 예외(`domain/{도메인}/exception`)로 정의하고, `global/exception/GlobalExceptionHandler`에서 상태 코드로 매핑한다.
 - 커밋 메시지는 Conventional Commits를 따른다 (`feat:`, `refactor:`, `fix:` 등).
-- 시간은 `Clock` 주입으로만 다룬다 (`LocalDateTime.now()` 직접 호출 금지).
+- 시간은 `Clock` 주입으로만 다룬다 (`LocalDateTime.now()` 직접 호출 금지). 경과 시간 측정은 `System.nanoTime`을 쓴다 (고정 `Clock`에서는 경과 시간이 0이 되므로).
 
 ## 작업 방식 (AI가 반드시 지킬 것)
 

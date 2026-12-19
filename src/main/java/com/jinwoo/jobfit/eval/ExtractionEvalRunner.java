@@ -2,6 +2,9 @@ package com.jinwoo.jobfit.eval;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -11,6 +14,7 @@ import java.util.stream.Stream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -24,6 +28,7 @@ import com.jinwoo.jobfit.domain.evaluation.service.JobRequirementExtractor;
 import com.jinwoo.jobfit.domain.evaluation.vo.JobRequirementExtraction;
 import com.jinwoo.jobfit.domain.job.entity.JobPosting;
 import com.jinwoo.jobfit.domain.job.repository.JobPostingRepository;
+import com.jinwoo.jobfit.global.filter.RequestIdFilter;
 
 // JobRequirementExtractor가 주입받는 것과 같은 Jackson 3 ObjectMapper 빈을 쓴다.
 import tools.jackson.databind.JsonNode;
@@ -55,11 +60,13 @@ import tools.jackson.databind.SerializationFeature;
 public class ExtractionEvalRunner {
 
     private static final Logger log = LoggerFactory.getLogger(ExtractionEvalRunner.class);
+    private static final DateTimeFormatter RUN_ID_FORMAT = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss");
 
     private final JobPostingRepository jobPostingRepository;
     private final JobRequirementExtractor extractor;
     private final ObjectMapper objectMapper;
     private final ApplicationContext context;
+    private final Clock clock;
 
     @Value("${eval.ground-truth:eval/ground_truth.json}")
     private String groundTruthPath;
@@ -78,11 +85,13 @@ public class ExtractionEvalRunner {
     public ExtractionEvalRunner(JobPostingRepository jobPostingRepository,
                                 JobRequirementExtractor extractor,
                                 ObjectMapper objectMapper,
-                                ApplicationContext context) {
+                                ApplicationContext context,
+                                Clock clock) {
         this.jobPostingRepository = jobPostingRepository;
         this.extractor = extractor;
         this.objectMapper = objectMapper;
         this.context = context;
+        this.clock = clock;
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -92,7 +101,16 @@ public class ExtractionEvalRunner {
             throw new IllegalStateException(out + " 이미 있음. 덮어쓰지 않으려면 버전 이름을 바꿀 것");
         }
 
-        Map<String, Object> result = reprocessFrom.isBlank() ? extractAll() : reprocessAll(Path.of(reprocessFrom));
+        // LLM 호출 기록(llm_call_logs)이 실행 회차별로 묶이도록 request_id 자리에 실행 ID를 둔다. HTTP 요청이 아니라 RequestIdFilter를 거치지 않는다.
+        String runId = "eval-" + LocalDateTime.now(clock).format(RUN_ID_FORMAT);
+        MDC.put(RequestIdFilter.MDC_KEY, runId);
+        log.info("[eval] 실행 ID: {}", runId);
+        Map<String, Object> result;
+        try {
+            result = reprocessFrom.isBlank() ? extractAll() : reprocessAll(Path.of(reprocessFrom));
+        } finally {
+            MDC.remove(RequestIdFilter.MDC_KEY);
+        }
 
         Path parent = out.toAbsolutePath().getParent();
         Files.createDirectories(parent);

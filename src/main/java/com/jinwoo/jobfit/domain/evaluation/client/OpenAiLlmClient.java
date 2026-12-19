@@ -1,5 +1,6 @@
 package com.jinwoo.jobfit.domain.evaluation.client;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.jinwoo.jobfit.domain.evaluation.exception.LlmResponseException;
 import com.jinwoo.jobfit.domain.evaluation.exception.LlmTimeoutException;
 import lombok.extern.slf4j.Slf4j;
@@ -60,13 +61,22 @@ public class OpenAiLlmClient implements LlmClient {
 
     @Override
     public String complete(String systemPrompt, String userPrompt) {
-        return request(baseRequestBody(systemPrompt, userPrompt));
+        return completeWithUsage(systemPrompt, userPrompt, null).content();
     }
 
     // 프롬프트 지시만으로는 필드 누락(예: jobCategory)을 막지 못해, 스키마를 API 레벨에서 강제한다.
     @Override
     public String complete(String systemPrompt, String userPrompt, JsonSchemaFormat responseSchema) {
+        return completeWithUsage(systemPrompt, userPrompt, responseSchema).content();
+    }
+
+    // 응답 content와 usage(토큰 수)를 함께 돌려준다. 호출 기록(RecordingLlmClient)이 쓴다.
+    // responseSchema가 null이면 스키마 없는 일반 호출이다.
+    public LlmCompletion completeWithUsage(String systemPrompt, String userPrompt, JsonSchemaFormat responseSchema) {
         Map<String, Object> requestBody = baseRequestBody(systemPrompt, userPrompt);
+        if (responseSchema == null) {
+            return request(requestBody);
+        }
         requestBody.put("response_format", Map.of(
                 "type", "json_schema",
                 "json_schema", Map.of(
@@ -90,7 +100,7 @@ public class OpenAiLlmClient implements LlmClient {
         return requestBody;
     }
 
-    private String request(Map<String, Object> requestBody) {
+    private LlmCompletion request(Map<String, Object> requestBody) {
         ChatCompletionResponse response;
         try {
             response = restClient.post()
@@ -115,7 +125,15 @@ public class OpenAiLlmClient implements LlmClient {
             throw new LlmResponseException("OpenAI 응답 content가 비어 있습니다.");
         }
 
-        return content;
+        return new LlmCompletion(content, toUsage(response.usage()));
+    }
+
+    private static LlmUsage toUsage(ChatCompletionResponse.Usage usage) {
+        if (usage == null) {
+            return LlmUsage.unknown();
+        }
+        Integer cachedTokens = usage.promptTokensDetails() == null ? null : usage.promptTokensDetails().cachedTokens();
+        return new LlmUsage(usage.promptTokens(), usage.completionTokens(), cachedTokens);
     }
 
     // JDK HttpClient는 connect 타임아웃에 HttpConnectTimeoutException, read 타임아웃에 HttpTimeoutException을 던진다
@@ -129,9 +147,16 @@ public class OpenAiLlmClient implements LlmClient {
         return false;
     }
 
-    private record ChatCompletionResponse(List<Choice> choices) {
+    private record ChatCompletionResponse(List<Choice> choices, Usage usage) {
         private record Choice(Message message) {
             private record Message(String content) {
+            }
+        }
+
+        private record Usage(@JsonProperty("prompt_tokens") Integer promptTokens,
+                             @JsonProperty("completion_tokens") Integer completionTokens,
+                             @JsonProperty("prompt_tokens_details") PromptTokensDetails promptTokensDetails) {
+            private record PromptTokensDetails(@JsonProperty("cached_tokens") Integer cachedTokens) {
             }
         }
     }
