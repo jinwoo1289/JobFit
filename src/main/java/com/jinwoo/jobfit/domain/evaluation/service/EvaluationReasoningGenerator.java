@@ -1,13 +1,13 @@
 package com.jinwoo.jobfit.domain.evaluation.service;
 
 import com.jinwoo.jobfit.domain.evaluation.client.LlmClient;
-import com.jinwoo.jobfit.domain.evaluation.entity.LlmCallType;
-import com.jinwoo.jobfit.domain.evaluation.vo.LlmCallTag;
 import com.jinwoo.jobfit.domain.evaluation.entity.EvaluationReasoningCacheEntity;
+import com.jinwoo.jobfit.domain.evaluation.entity.LlmCallType;
 import com.jinwoo.jobfit.domain.evaluation.repository.EvaluationReasoningCacheRepository;
 import com.jinwoo.jobfit.domain.evaluation.vo.CheckPointsCacheKey;
 import com.jinwoo.jobfit.domain.evaluation.vo.EvaluationReasoning;
 import com.jinwoo.jobfit.domain.evaluation.vo.JobRequirementExtraction;
+import com.jinwoo.jobfit.domain.evaluation.vo.LlmCallTag;
 import com.jinwoo.jobfit.domain.evaluation.vo.ScoreResult;
 import com.jinwoo.jobfit.domain.evaluation.vo.SkillMatchResult;
 import com.jinwoo.jobfit.domain.job.entity.JobPosting;

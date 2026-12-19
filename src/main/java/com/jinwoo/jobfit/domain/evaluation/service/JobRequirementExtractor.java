@@ -17,9 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.jinwoo.jobfit.domain.evaluation.client.JsonSchemaFormat;
 import com.jinwoo.jobfit.domain.evaluation.client.LlmClient;
-import com.jinwoo.jobfit.domain.evaluation.entity.LlmCallType;
-import com.jinwoo.jobfit.domain.evaluation.vo.LlmCallTag;
 import com.jinwoo.jobfit.domain.evaluation.entity.JobRequirementExtractionEntity;
+import com.jinwoo.jobfit.domain.evaluation.entity.LlmCallType;
 import com.jinwoo.jobfit.domain.evaluation.exception.LlmResponseException;
 import com.jinwoo.jobfit.domain.evaluation.exception.LlmTimeoutException;
 import com.jinwoo.jobfit.domain.evaluation.repository.JobRequirementExtractionRepository;
@@ -30,6 +29,7 @@ import com.jinwoo.jobfit.domain.evaluation.vo.ExtractionFailureReason;
 import com.jinwoo.jobfit.domain.evaluation.vo.JobRequirement;
 import com.jinwoo.jobfit.domain.evaluation.vo.JobRequirementExtraction;
 import com.jinwoo.jobfit.domain.evaluation.vo.JobRequirementReExtraction;
+import com.jinwoo.jobfit.domain.evaluation.vo.LlmCallTag;
 import com.jinwoo.jobfit.domain.job.entity.JobPosting;
 
 import lombok.RequiredArgsConstructor;
