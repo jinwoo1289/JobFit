@@ -21,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.mockito.Answers;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -58,7 +59,8 @@ class InstantEvaluationControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockitoBean
+    // 서비스가 부르는 태그 오버로드(default 메서드)가 스텁·검증 대상인 complete로 이어지도록 default 메서드는 실제로 실행한다.
+    @MockitoBean(answers = Answers.CALLS_REAL_METHODS)
     private LlmClient llmClient;
 
     @MockitoSpyBean

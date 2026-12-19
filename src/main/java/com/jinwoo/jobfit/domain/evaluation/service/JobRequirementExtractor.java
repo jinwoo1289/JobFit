@@ -17,6 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.jinwoo.jobfit.domain.evaluation.client.JsonSchemaFormat;
 import com.jinwoo.jobfit.domain.evaluation.client.LlmClient;
+import com.jinwoo.jobfit.domain.evaluation.entity.LlmCallType;
+import com.jinwoo.jobfit.domain.evaluation.vo.LlmCallTag;
 import com.jinwoo.jobfit.domain.evaluation.entity.JobRequirementExtractionEntity;
 import com.jinwoo.jobfit.domain.evaluation.exception.LlmResponseException;
 import com.jinwoo.jobfit.domain.evaluation.exception.LlmTimeoutException;
@@ -384,7 +386,8 @@ public class JobRequirementExtractor {
     // 캐시를 읽거나 쓰지 않고 LLM만 호출해 후처리 전 원본을 돌려준다. 실패 시 예외를 그대로 던지며 fallback·breaker를 거치지 않는다.
     // 추출 정확도 평가(eval 프로필)에서 프롬프트 문제와 후처리 문제를 나눠 보려고 분리했다.
     public JobRequirementExtraction requestRawExtraction(JobPosting jobPosting) {
-        String response = llmClient.complete(SYSTEM_PROMPT, buildUserPrompt(jobPosting), EXTRACTION_SCHEMA);
+        String response = llmClient.complete(SYSTEM_PROMPT, buildUserPrompt(jobPosting), EXTRACTION_SCHEMA,
+                new LlmCallTag(LlmCallType.EXTRACTION, EXTRACTION_PROMPT_VERSION, jobPosting.getId()));
         return objectMapper.readValue(response, JobRequirementExtraction.class);
     }
 
