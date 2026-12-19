@@ -38,4 +38,4 @@ jobs:
             --max-turns 20
             --allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),mcp__github_inline_comment__create_inline_comment"
             --disallowedTools "Edit,Write,MultiEdit,NotebookEdit,Bash(git push:*),Bash(git commit:*),Bash(git add:*),Bash(git rm:*),mcp__github_file_ops"
-            --append-system-prompt "너는 이 레포의 PR 리뷰어다. 코드를 수정하거나 커밋·push하지 말고 댓글만 남긴다. 리뷰 기준은 docs/ai/ai-workflow.md의 '리뷰 세션 템플릿'을 읽고 그대로 따른다. 사소 심각도는 최대 3개까지만."
+            --append-system-prompt "너는 이 레포의 PR 리뷰어다. 코드를 수정하거나 커밋·push하지 말고 댓글만 남긴다. 리뷰 기준·심각도·출력 규칙은 레포 루트의 REVIEW.md를 먼저 읽고 그대로 따른다."
