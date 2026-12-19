@@ -54,11 +54,15 @@ if [ -z "$summary" ]; then
   summary="$(printf '%s\n' "$output" | tail -n 30)"
 fi
 
+# JSON 문자열 이스케이프. awk gsub의 치환 문자열 속 \\ 해석은 구현마다 달라서
+# (gawk 기본 모드는 \\, POSIX 모드는 \ 하나) 백슬래시 처리는 sed로 한다.
+# 1) 탭·줄바꿈을 뺀 제어문자 제거(CR, ESC 색상 코드 등) 2) 백슬래시 3) 따옴표 4) 탭 5) 줄바꿈을 \n으로 연결
 json_escape() {
-  awk 'BEGIN{ORS=""} {
-    gsub(/\\/,"\\\\"); gsub(/"/,"\\\""); gsub(/\t/,"\\t"); gsub(/\r/,"");
-    if (NR>1) print "\\n"; print
-  }'
+  local tab
+  tab="$(printf '\t')"
+  tr -d '\000-\010\013-\037' \
+    | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e "s/${tab}/\\\\t/g" \
+    | awk 'BEGIN{ORS=""} { if (NR>1) print "\\n"; print }'
 }
 
 if printf '%s' "$input" | grep -Eq '"stop_hook_active"[[:space:]]*:[[:space:]]*true'; then
