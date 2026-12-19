@@ -6,7 +6,7 @@ import com.jinwoo.jobfit.domain.evaluation.entity.LlmCallStatus;
 import com.jinwoo.jobfit.domain.evaluation.entity.LlmCallType;
 import com.jinwoo.jobfit.domain.evaluation.exception.LlmResponseException;
 import com.jinwoo.jobfit.domain.evaluation.exception.LlmTimeoutException;
-import com.jinwoo.jobfit.domain.evaluation.service.LlmCallLogWriter;
+import com.jinwoo.jobfit.domain.evaluation.service.LlmCallLogRecorder;
 import com.jinwoo.jobfit.domain.evaluation.vo.LlmCallTag;
 import com.jinwoo.jobfit.global.filter.RequestIdFilter;
 import org.junit.jupiter.api.AfterEach;
@@ -39,7 +39,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * 래퍼가 LLM 호출마다 기록 1행을 남기고, 결과·예외는 손대지 않고 그대로 넘기는지 확인한다.
- * 실제 OpenAI·DB는 쓰지 않는다(위임 대상과 기록기 모두 목).
+ * 실제 OpenAI·DB는 쓰지 않는다(위임 대상과 기록기 모두 목). 언제 저장하는지(버퍼·즉시)는 LlmCallLogRecorderTest에서 본다.
  */
 class RecordingLlmClientTest {
 
@@ -49,16 +49,16 @@ class RecordingLlmClientTest {
     private static final JsonSchemaFormat SCHEMA = new JsonSchemaFormat("extraction", Map.of("type", "object"));
 
     private OpenAiLlmClient delegate;
-    private LlmCallLogWriter writer;
+    private LlmCallLogRecorder recorder;
     private RecordingLlmClient client;
 
     @BeforeEach
     void setUp() {
         delegate = mock(OpenAiLlmClient.class);
-        writer = mock(LlmCallLogWriter.class);
+        recorder = mock(LlmCallLogRecorder.class);
         // 호출 전후로 nanoTime이 1.5초(1_500_000_000ns) 흐른 것처럼 만든다.
         AtomicLong ticks = new AtomicLong();
-        client = new RecordingLlmClient(delegate, writer, CLOCK, () -> ticks.getAndAdd(1_500_000_000L));
+        client = new RecordingLlmClient(delegate, recorder, CLOCK, () -> ticks.getAndAdd(1_500_000_000L));
         MDC.put(RequestIdFilter.MDC_KEY, "req-1");
     }
 
@@ -127,19 +127,19 @@ class RecordingLlmClientTest {
     }
 
     @Test
-    void writerFailure_onSuccess_stillReturnsContent() {
+    void recorderFailure_onSuccess_stillReturnsContent() {
         when(delegate.completeWithUsage(anyString(), anyString(), any()))
                 .thenReturn(new LlmCompletion("응답", new LlmUsage(1, 1, 0)));
-        doThrow(new IllegalStateException("DB 연결 실패")).when(writer).write(any());
+        doThrow(new IllegalStateException("DB 연결 실패")).when(recorder).record(any());
 
         assertThat(client.complete("system", "user", SCHEMA, EXTRACTION_TAG)).isEqualTo("응답");
     }
 
     @Test
-    void writerFailure_onLlmFailure_rethrowsOriginalLlmException() {
+    void recorderFailure_onLlmFailure_rethrowsOriginalLlmException() {
         LlmTimeoutException timeout = new LlmTimeoutException("OpenAI 호출 시간을 초과했습니다", null);
         when(delegate.completeWithUsage(anyString(), anyString(), any())).thenThrow(timeout);
-        doThrow(new IllegalStateException("DB 연결 실패")).when(writer).write(any());
+        doThrow(new IllegalStateException("DB 연결 실패")).when(recorder).record(any());
 
         assertThatThrownBy(() -> client.complete("system", "user", SCHEMA, EXTRACTION_TAG)).isSameAs(timeout);
     }
@@ -170,7 +170,7 @@ class RecordingLlmClientTest {
     }
 
     private void assertErrorType(RuntimeException thrown, LlmCallErrorType expected) {
-        org.mockito.Mockito.reset(delegate, writer);
+        org.mockito.Mockito.reset(delegate, recorder);
         when(delegate.completeWithUsage(anyString(), anyString(), any())).thenThrow(thrown);
 
         assertThatThrownBy(() -> client.complete("system", "user", SCHEMA, EXTRACTION_TAG)).isSameAs(thrown);
@@ -182,7 +182,7 @@ class RecordingLlmClientTest {
 
     private LlmCallLog recorded() {
         ArgumentCaptor<LlmCallLog> captor = ArgumentCaptor.forClass(LlmCallLog.class);
-        verify(writer, times(1)).write(captor.capture());
+        verify(recorder, times(1)).record(captor.capture());
         return captor.getValue();
     }
 }

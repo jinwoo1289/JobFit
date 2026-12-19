@@ -20,6 +20,8 @@ import com.jinwoo.jobfit.domain.user.dto.UserSkillRequest;
 import com.jinwoo.jobfit.domain.user.entity.CareerLevel;
 import com.jinwoo.jobfit.domain.user.entity.EmploymentType;
 import com.jinwoo.jobfit.domain.user.service.UserProfileService;
+import com.zaxxer.hikari.HikariDataSource;
+import com.zaxxer.hikari.HikariPoolMXBean;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,8 +31,11 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import javax.sql.DataSource;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -40,6 +45,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -50,6 +56,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 기록 래퍼는 그대로 두고 그 안쪽의 OpenAiLlmClient만 목으로 바꾼다(LlmClient를 목으로 바꾸면 래퍼까지 대체된다).
  * 기록·캐시 저장이 REQUIRES_NEW라 테스트 트랜잭션 롤백으로 정리되지 않으므로, 이 테스트가 만든 행을 @AfterEach에서 직접 지운다.
  * 시드 공고의 캐시를 건드리지 않도록 evaluateAll은 호출하지 않는다.
+ * 기록은 평가 트랜잭션이 끝난 뒤(요청 종료 시) 저장해야 한다. 평가 도중 저장하면 평가가 쥔 커넥션 위에 하나를 더 잡아
+ * 동시 요청 시 풀 고갈 기준이 낮아진다. 이를 Hikari 활성 커넥션 수로 확인한다.
  */
 @SpringBootTest(properties = "jobfit.profile.edit-enabled=true")
 @AutoConfigureMockMvc
@@ -65,8 +73,13 @@ class LlmCallLogPathTest {
     @MockitoBean
     private OpenAiLlmClient openAiLlmClient;
 
+    @MockitoSpyBean
+    private LlmCallLogRecorder llmCallLogRecorder;
+
     @Autowired
     private MockMvc mockMvc;
+    @Autowired
+    private DataSource dataSource;
     @Autowired
     private LlmCallLogRepository llmCallLogRepository;
     @Autowired
@@ -79,18 +92,33 @@ class LlmCallLogPathTest {
     private JdbcTemplate jdbcTemplate;
 
     private long maxIdBefore;
+    // LLM 호출 시점마다 잰 값: 활성 커넥션 수, 그때까지 저장된 이 테스트의 기록 행 수
+    private final List<Integer> activeConnectionsDuringLlm = new ArrayList<>();
+    private final List<Long> savedLogsDuringLlm = new ArrayList<>();
+    // 요청 종료 시 기록을 저장하기 직전의 활성 커넥션 수
+    private final List<Integer> activeConnectionsAtFlush = new ArrayList<>();
     private Long profileId;
     private Long jobPostingId;
 
     @BeforeEach
     void setUp() {
-        when(openAiLlmClient.completeWithUsage(anyString(), anyString(), any(JsonSchemaFormat.class)))
-                .thenReturn(new LlmCompletion(EXTRACTION_JSON, new LlmUsage(1000, 200, 0)));
-        when(openAiLlmClient.completeWithUsage(anyString(), anyString(), isNull()))
-                .thenReturn(new LlmCompletion(REASONING_JSON, new LlmUsage(800, 100, 0)));
-
         Long maxId = jdbcTemplate.queryForObject("SELECT coalesce(max(id), 0) FROM llm_call_logs", Long.class);
         maxIdBefore = maxId == null ? 0 : maxId;
+
+        when(openAiLlmClient.completeWithUsage(anyString(), anyString(), any(JsonSchemaFormat.class)))
+                .thenAnswer(invocation -> {
+                    measureDuringLlm();
+                    return new LlmCompletion(EXTRACTION_JSON, new LlmUsage(1000, 200, 0));
+                });
+        when(openAiLlmClient.completeWithUsage(anyString(), anyString(), isNull()))
+                .thenAnswer(invocation -> {
+                    measureDuringLlm();
+                    return new LlmCompletion(REASONING_JSON, new LlmUsage(800, 100, 0));
+                });
+        doAnswer(invocation -> {
+            activeConnectionsAtFlush.add(pool().getActiveConnections());
+            return invocation.callRealMethod();
+        }).when(llmCallLogRecorder).flush();
     }
 
     @AfterEach
@@ -151,6 +179,37 @@ class LlmCallLogPathTest {
         mockMvc.perform(get("/api/evaluations/{userProfileId}/jobs/{jobPostingId}", profileId, jobPostingId))
                 .andExpect(status().isOk());
         assertThat(newLogs()).hasSize(2);
+    }
+
+    @Test
+    void evaluateOne_savesLogsAfterEvaluationReleasesConnections_notDuringEvaluation() throws Exception {
+        createProfileAndPosting();
+
+        mockMvc.perform(get("/api/evaluations/{userProfileId}/jobs/{jobPostingId}", profileId, jobPostingId))
+                .andExpect(status().isOk());
+
+        // 측정이 의미 있는지: LLM을 부르는 동안 평가는 커넥션을 쥐고 있다(readOnly 조회 + REQUIRES_NEW 추출·근거).
+        assertThat(activeConnectionsDuringLlm).hasSize(2).allMatch(active -> active >= 1);
+        // 평가 도중에는 기록을 저장하지 않는다(저장하려면 커넥션이 하나 더 필요하다).
+        assertThat(savedLogsDuringLlm).containsOnly(0L);
+        // 요청이 끝나 평가가 쥔 커넥션을 모두 놓은 뒤에 한 번 저장한다.
+        assertThat(activeConnectionsAtFlush).containsExactly(0);
+        assertThat(newLogs()).hasSize(2);
+    }
+
+    // LLM 호출 시점에 잰다. 행 수 조회가 쓰는 커넥션은 활성 수를 잰 뒤에 잡으므로 측정값에 섞이지 않는다.
+    private void measureDuringLlm() {
+        activeConnectionsDuringLlm.add(pool().getActiveConnections());
+        savedLogsDuringLlm.add(jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM llm_call_logs WHERE id > ?", Long.class, maxIdBefore));
+    }
+
+    private HikariPoolMXBean pool() {
+        try {
+            return dataSource.unwrap(HikariDataSource.class).getHikariPoolMXBean();
+        } catch (java.sql.SQLException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private List<LlmCallLog> newLogs() {

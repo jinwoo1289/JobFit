@@ -4,7 +4,7 @@ import com.jinwoo.jobfit.domain.evaluation.entity.LlmCallErrorType;
 import com.jinwoo.jobfit.domain.evaluation.entity.LlmCallLog;
 import com.jinwoo.jobfit.domain.evaluation.exception.LlmResponseException;
 import com.jinwoo.jobfit.domain.evaluation.exception.LlmTimeoutException;
-import com.jinwoo.jobfit.domain.evaluation.service.LlmCallLogWriter;
+import com.jinwoo.jobfit.domain.evaluation.service.LlmCallLogRecorder;
 import com.jinwoo.jobfit.domain.evaluation.vo.LlmCallTag;
 import com.jinwoo.jobfit.global.filter.RequestIdFilter;
 import lombok.extern.slf4j.Slf4j;
@@ -22,7 +22,7 @@ import java.util.function.LongSupplier;
 /**
  * OpenAI 호출을 감싸 호출마다 기록 1행(토큰·소요 시간·성공/실패 분류)을 남긴다. 서비스는 LlmClient로 이 빈을 주입받는다.
  * 결과와 예외는 손대지 않고 그대로 돌려준다. 그래서 breaker 집계·fallback 등 기존 장애 처리 동작은 바뀌지 않는다.
- * 기록 저장이 실패해도 평가는 계속되도록 저장 예외는 삼키고 경고 로그만 남긴다.
+ * 기록을 언제 저장할지(요청이 끝난 뒤 / 바로)는 LlmCallLogRecorder가 정한다. 기록 실패가 평가를 깨지 않도록 예외는 삼킨다.
  *
  * 한계: HTTP는 성공했지만 호출한 쪽에서 JSON 파싱에 실패한 호출은 SUCCESS로 남는다(래퍼는 파싱 결과를 모른다).
  */
@@ -34,19 +34,19 @@ public class RecordingLlmClient implements LlmClient {
     private static final long NANOS_PER_MILLI = 1_000_000L;
 
     private final OpenAiLlmClient delegate;
-    private final LlmCallLogWriter writer;
+    private final LlmCallLogRecorder recorder;
     private final Clock clock;
     // 소요 시간은 단조 시계(nanoTime)로 잰다. Clock은 기록 시각에만 쓴다(고정 clock 설정 시 소요 시간이 0이 되지 않도록).
     private final LongSupplier nanoTime;
 
     @Autowired
-    public RecordingLlmClient(OpenAiLlmClient delegate, LlmCallLogWriter writer, Clock clock) {
-        this(delegate, writer, clock, System::nanoTime);
+    public RecordingLlmClient(OpenAiLlmClient delegate, LlmCallLogRecorder recorder, Clock clock) {
+        this(delegate, recorder, clock, System::nanoTime);
     }
 
-    RecordingLlmClient(OpenAiLlmClient delegate, LlmCallLogWriter writer, Clock clock, LongSupplier nanoTime) {
+    RecordingLlmClient(OpenAiLlmClient delegate, LlmCallLogRecorder recorder, Clock clock, LongSupplier nanoTime) {
         this.delegate = delegate;
-        this.writer = writer;
+        this.recorder = recorder;
         this.clock = clock;
         this.nanoTime = nanoTime;
     }
@@ -93,7 +93,7 @@ public class RecordingLlmClient implements LlmClient {
 
     private void record(LlmCallLog callLog) {
         try {
-            writer.write(callLog);
+            recorder.record(callLog);
         } catch (RuntimeException e) {
             log.warn("LLM 호출 기록 저장 실패(평가는 계속): 예외={}", e.getClass().getSimpleName());
         }

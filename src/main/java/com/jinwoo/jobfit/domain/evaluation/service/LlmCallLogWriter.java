@@ -7,10 +7,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 /**
- * LLM 호출 기록을 바깥 트랜잭션과 분리해 저장한다.
- * 바깥이 readOnly 트랜잭션(평가 조회)이거나 롤백되더라도 기록은 남아야 하므로 REQUIRES_NEW로 연다.
- * 대가로 바깥 트랜잭션이 연결을 잡은 채 연결 하나를 더 쓴다(동시 요청이 많으면 연결 풀 고갈 가능성, k6 단계에서 확인).
+ * LLM 호출 기록을 저장한다. 언제 부를지는 LlmCallLogRecorder가 정한다(HTTP 요청이면 요청이 끝난 뒤 한 번).
+ * REQUIRES_NEW는 바깥 트랜잭션이 있더라도(readOnly 등) 거기에 합류하지 않고 기록을 따로 커밋하기 위한 것이다.
+ * 바깥 트랜잭션 안에서 부르면 커넥션을 하나 더 쓰므로, 평가 도중에는 부르지 않는다.
  */
 @Component
 @RequiredArgsConstructor
@@ -19,7 +21,7 @@ public class LlmCallLogWriter {
     private final LlmCallLogRepository llmCallLogRepository;
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void write(LlmCallLog log) {
-        llmCallLogRepository.save(log);
+    public void writeAll(List<LlmCallLog> logs) {
+        llmCallLogRepository.saveAll(logs);
     }
 }
