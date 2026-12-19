@@ -48,14 +48,22 @@ public class LlmCallLogRecorder {
         if (buffer == null || buffer.isEmpty()) {
             return;
         }
-        write(buffer);
+        // flush는 요청 스레드에서 동기로 돌아 응답 시간에 포함된다. 그 몫을 집계할 수 있게 요청마다 고정 형식으로 INFO 한 줄을 남긴다.
+        // 경과 시간이라 Clock이 아니라 nanoTime으로 잰다. ms로는 대부분 0이 나와 마이크로초로 남긴다.
+        long startedAt = System.nanoTime();
+        boolean saved = write(buffer);
+        long flushMicros = (System.nanoTime() - startedAt) / 1_000L;
+        log.info("[llm-log-flush] requestId={} count={} flushMicros={} saved={}",
+                buffer.get(0).getRequestId(), buffer.size(), flushMicros, saved);
     }
 
-    private void write(List<LlmCallLog> logs) {
+    private boolean write(List<LlmCallLog> logs) {
         try {
             writer.writeAll(logs);
+            return true;
         } catch (RuntimeException e) {
             log.warn("LLM 호출 기록 저장 실패(평가는 계속): 건수={}, 예외={}", logs.size(), e.getClass().getSimpleName());
+            return false;
         }
     }
 }
