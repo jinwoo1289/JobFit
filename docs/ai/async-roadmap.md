@@ -1,13 +1,13 @@
-AI 초안 — 검토: 단계 표 완료, 상세는 단계별 착수 시 검토
+AI 초안 — 검토: 완료(2026-12-22, 단계 표까지. 상세는 단계별 착수 시 검토)
 
 # 요건 추출 비동기화 로드맵
 
-## 현재 구조 (2026-12-05 커밋 기준)
+## 현재 구조 (2026-12-22 기준)
 
 - 공고 등록(`JobPostingService.create`)은 저장만 하고 추출하지 않는다.
 - 추출은 **평가 시점**에 일어난다: `EvaluationService.evaluate` → `JobRequirementExtractor.extract`.
 - 그래서 캐시가 없는 공고가 섞이면 평가 요청 하나가 LLM 호출 N번을 기다린다 (캐싱 전 52.6초 측정치가 그 증거).
-- `OpenAiLlmClient`에 타임아웃이 없다 → 비동기 이전에 먼저 고칠 것.
+- `OpenAiLlmClient` 타임아웃은 추가 완료(PR #7), LLM 호출별 토큰·소요 시간 기록도 완료(PR #11). 기준선 측정은 아직.
 
 ## 목표
 
@@ -17,6 +17,7 @@ AI 초안 — 검토: 단계 표 완료, 상세는 단계별 착수 시 검토
 | 단계 | 하는 것 | 이 단계의 한계 (다음 단계로 가는 이유) |
 |---|---|---|
 | 0 | 타임아웃 추가, 토큰·응답 시간 기준선 측정 | 평가 요청이 여전히 LLM을 기다림 |
+| 검증 강화 | 추출 회귀 테스트, 판정 불변식 테스트 | 비동기로 구조를 바꾸기 전에 추출 정확도·판정 결과가 그대로인지 확인할 안전망이 필요 |
 | 1 | `@TransactionalEventListener(AFTER_COMMIT)` + `@Async`(제한된 스레드풀)로 등록 후 추출 | 커밋 후 비동기 작업 전에 서버가 죽으면 이벤트 유실 |
 | 2 | Transactional Outbox 테이블 + 폴러 | 폴러가 DB를 계속 긁음, 처리량 확장 어려움, 서비스 분리 불가 |
 | 3 | Outbox 릴레이 → Kafka, **Kotlin 추출 워커 서비스**가 소비 | 워커가 아직 메인 DB(추출 캐시)를 같이 씀 |
@@ -30,6 +31,10 @@ AI 초안 — 검토: 단계 표 완료, 상세는 단계별 착수 시 검토
 - `OpenAiLlmClient` connect/read 타임아웃 설정 + 타임아웃 시 `LlmCallBreaker` 실패로 집계되는지 테스트
 - LLM 호출마다 usage(입력/출력 토큰, 소요 시간)를 DB에 기록 → 평가 1회당 토큰·비용·응답 시간 기준선
 - 완료 기준: 기준선 숫자가 `docs/journal`에 기록됨
+
+### 검증 강화 — 비동기 1단계 전
+- ① 추출 회귀 테스트: 저장된 raw(`eval/predictions/v0.1.json`)에 현재 후처리를 적용해 정답셋으로 채점, 기준(`eval/regression-baseline.json`)보다 떨어지면 `./gradlew test` 실패. LLM 호출 0회 (브랜치 `test/extraction-regression`)
+- ② 판정 불변식 테스트: 아직 범위·불변식 목록 미정 (착수 시 정할 것)
 
 ### 1단계 — 프로세스 내 비동기
 - `JobPosting`에 추출 상태 추가: `PENDING → EXTRACTING → EXTRACTED / FAILED`

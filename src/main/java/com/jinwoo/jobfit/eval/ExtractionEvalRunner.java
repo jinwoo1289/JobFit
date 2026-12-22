@@ -214,7 +214,8 @@ public class ExtractionEvalRunner {
     // 그룹에 든 기술을 빼서 requiredSkills를 복원한다. 후처리는 그룹과 겹치는 requiredSkills를 어차피 제거하므로 결과 기술 집합은 같다.
     // raw에는 jobCategory·경력·자격증이 없어 비워 둔다. jobCategory가 null이면 IT 가드(OTHER 불신)는 동작하지 않지만
     // 채점 대상인 기술 목록에는 영향이 없다.
-    private static JobRequirementExtraction toRawExtraction(JsonNode raw) {
+    // 추출 회귀 테스트(ExtractionRegressionTest)도 같은 방식으로 raw를 복원하도록 package-private으로 둔다.
+    static JobRequirementExtraction toRawExtraction(JsonNode raw) {
         List<List<String>> anyOf = new ArrayList<>();
         for (JsonNode group : raw.path("requiredAnyOf")) {
             anyOf.add(toStringList(group));
@@ -254,7 +255,8 @@ public class ExtractionEvalRunner {
     }
 
     // 라벨링 규칙상 "A 또는 B"는 A·B 모두 필수로 라벨링하므로, 택1 그룹(requiredAnyOf)의 기술도 필수로 펼쳐서 채점한다.
-    private static List<String> requiredForScoring(JobRequirementExtraction extraction) {
+    // 추출 회귀 테스트(ExtractionRegressionTest)도 같은 기준으로 채점하도록 package-private으로 둔다.
+    static List<String> requiredForScoring(JobRequirementExtraction extraction) {
         return Stream.concat(
                 extraction.requiredSkills().stream(),
                 extraction.requiredAnyOf().stream().flatMap(List::stream)

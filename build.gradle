@@ -35,6 +35,13 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// ExtractionRegressionTest가 실행 중에 읽는 파일. 등록하지 않으면 기준값만 바꿨을 때 test가 UP-TO-DATE로 건너뛰어진다.
+	inputs.files(
+		'eval/ground_truth.json',
+		'eval/vocab.json',
+		'eval/regression-baseline.json',
+		'eval/predictions/v0.1.json'
+	).withPropertyName('extractionRegressionInputs').withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 tasks.withType(JavaExec).configureEach {

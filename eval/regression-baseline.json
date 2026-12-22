@@ -1,0 +1,48 @@
+{
+  "_comment": "추출 회귀 테스트(ExtractionRegressionTest) 기준. predictions의 items[].raw에 현재 후처리를 다시 적용해 ground_truth.json으로 채점한 정수 값을 비교한다(LLM 호출 0회). 기준을 낮추거나 knownErrors를 바꿀 때는 이 파일을 고치고 changedAt·reason을 갱신해 PR diff에 남긴다.",
+  "predictions": "eval/predictions/v0.1.json",
+  "thresholds": {
+    "tp": {
+      "min": 209,
+      "changedAt": "2026-12-22",
+      "reason": "v0.1(개념어 필터 보강) 12/11 검수 후 정답 기준 수치. eval/results/v0.1.md"
+    },
+    "fp": {
+      "max": 7,
+      "changedAt": "2026-12-22",
+      "reason": "v0.1 12/11 검수 후 정답 기준 수치. eval/results/v0.1.md"
+    },
+    "fn": {
+      "max": 29,
+      "changedAt": "2026-12-22",
+      "reason": "v0.1 12/11 검수 후 정답 기준 수치. eval/results/v0.1.md"
+    },
+    "requiredFn": {
+      "max": 9,
+      "changedAt": "2026-12-22",
+      "reason": "v0.1 12/11 검수 후 정답 기준 수치. score.py 필수 FN 정의(정답 필수 - 예측 필수, 필수를 우대로 넣은 경우 포함). 필수 누락은 사용자를 실제보다 잘 맞는 것처럼 보이게 해서 따로 둔다."
+    }
+  },
+  "knownErrors": {
+    "_comment": "공고(jobPostingId)별 현재 오류 목록. requiredFn은 판정에 쓴다: 여기 없는 필수 FN이 하나라도 생기면 thresholds 합계가 기준 이하여도 실패한다. fp·fn 목록은 판정에 쓰지 않고(개수는 thresholds로만 판정), 실패 메시지에서 새로 생긴 오류·해결된 오류를 보여 주는 데만 쓴다. 기술명은 vocab.json 별칭으로 정규화해 비교한다.",
+    "changedAt": "2026-12-22",
+    "reason": "v0.1 12/11 검수 후 정답 기준 오류 목록 (score.py와 같은 규칙으로 생성)",
+    "byPosting": {
+      "2": {"fn": ["Git"]},
+      "3": {"fn": ["Next.js", "SQLAlchemy"]},
+      "4": {"fp": ["Confluence"], "fn": ["Claude Code", "GitHub Copilot"]},
+      "5": {"fn": ["MCP", "SQL"], "requiredFn": ["Claude Code", "Cursor", "SQL"]},
+      "8": {"fn": ["Git", "JIRA"]},
+      "16": {"fp": ["Azure"], "fn": ["CentOS", "Entra ID", "RHEL", "Ubuntu"]},
+      "23": {"fn": ["Figma", "Storybook"]},
+      "26": {"fn": ["SVN"]},
+      "27": {"fn": ["SQL"], "requiredFn": ["SQL"]},
+      "28": {"fn": ["Kubernetes", "Vue.js"]},
+      "29": {"fn": ["MCP", "SQL"], "requiredFn": ["MCP", "SQL"]},
+      "44": {"fp": ["Spring"], "fn": ["SQL"], "requiredFn": ["SQL"]},
+      "45": {"fp": ["Windows"], "fn": ["C", "Git", "Gradle", "JDBC", "Maven", "SQL"]},
+      "46": {"fn": ["GitHub Copilot"], "requiredFn": ["Claude", "GitHub Copilot"]},
+      "83": {"fp": ["Django", "Docker", "FastAPI"]}
+    }
+  }
+}
