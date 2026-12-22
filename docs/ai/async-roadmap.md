@@ -2,12 +2,12 @@ AI 초안 — 검토: 완료(2026-12-22, 단계 표까지. 상세는 단계별 �
 
 # 요건 추출 비동기화 로드맵
 
-## 현재 구조 (2026-12-05 커밋 기준)
+## 현재 구조 (2026-12-22 기준)
 
 - 공고 등록(`JobPostingService.create`)은 저장만 하고 추출하지 않는다.
 - 추출은 **평가 시점**에 일어난다: `EvaluationService.evaluate` → `JobRequirementExtractor.extract`.
 - 그래서 캐시가 없는 공고가 섞이면 평가 요청 하나가 LLM 호출 N번을 기다린다 (캐싱 전 52.6초 측정치가 그 증거).
-- `OpenAiLlmClient`에 타임아웃이 없다 → 비동기 이전에 먼저 고칠 것.
+- `OpenAiLlmClient` 타임아웃은 추가 완료(PR #7), LLM 호출별 토큰·소요 시간 기록도 완료(PR #11). 기준선 측정은 아직.
 
 ## 목표
 
