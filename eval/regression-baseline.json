@@ -24,7 +24,7 @@
     }
   },
   "knownErrors": {
-    "_comment": "공고(jobPostingId)별 현재 오류 목록. 통과/실패는 thresholds 정수로만 판정하고, 이 목록은 실패 메시지에서 새로 생긴 오류·해결된 오류를 보여 주는 데만 쓴다. 기술명은 vocab.json 별칭으로 정규화해 비교한다.",
+    "_comment": "공고(jobPostingId)별 현재 오류 목록. requiredFn은 판정에 쓴다: 여기 없는 필수 FN이 하나라도 생기면 thresholds 합계가 기준 이하여도 실패한다. fp·fn 목록은 판정에 쓰지 않고(개수는 thresholds로만 판정), 실패 메시지에서 새로 생긴 오류·해결된 오류를 보여 주는 데만 쓴다. 기술명은 vocab.json 별칭으로 정규화해 비교한다.",
     "changedAt": "2026-12-22",
     "reason": "v0.1 12/11 검수 후 정답 기준 오류 목록 (score.py와 같은 규칙으로 생성)",
     "byPosting": {

@@ -35,8 +35,15 @@ import static org.assertj.core.api.Assertions.fail;
  * eval/score.py와 같은 규칙으로 ground_truth.json과 비교해 TP·FP·FN·필수 FN을 센다. LLM은 호출하지 않는다.
  * 바깥 required/preferred는 저장 당시에 이미 후처리된 값이라 현재 후처리를 검증하지 못하므로 쓰지 않는다.
  *
- * 기준값은 eval/regression-baseline.json에 둔다. 통과/실패는 정수 기준으로만 판정하고,
- * F1과 공고별 변화(새 오탐·새 누락·해결된 오류)는 실패 메시지에 보여 주기만 한다.
+ * 기준값은 eval/regression-baseline.json에 둔다. 통과/실패 판정:
+ * - TP·FP·FN(통합)·필수 FN은 정수 기준과 비교한다.
+ * - 필수 FN은 목록도 비교한다. knownErrors에 없는 필수 FN이 하나라도 생기면 합계가 기준 이하여도 실패한다
+ *   (필수 누락은 사용자를 실제보다 잘 맞는 것처럼 보이게 하므로, 다른 필수 FN이 해결돼 합계가 같아도 넘어가지 않는다).
+ * - FP·통합 FN 목록과 F1은 실패 메시지에 보여 주기만 한다.
+ *
+ * 보호 범위: 저장된 raw에 대한 기술 목록 후처리(개념어 필터, 택1 그룹 정리)만 검증한다.
+ * 범위 밖: jobCategory 후처리(IT 공고 OTHER 불신 가드) 경로(raw에 jobCategory가 없어 타지 않음),
+ * 프롬프트·모델 변경(LLM을 다시 부르지 않으므로 raw가 그대로임), 판정·점수 계산.
  */
 class ExtractionRegressionTest {
 
@@ -66,11 +73,19 @@ class ExtractionRegressionTest {
 
         Totals totals = new Totals();
         List<String> changes = new ArrayList<>();
-        JsonNode known = baseline.path("knownErrors").path("byPosting");
+        List<String> newRequiredFn = new ArrayList<>();
+        JsonNode knownErrors = baseline.path("knownErrors");
+        JsonNode known = knownErrors.path("byPosting");
         for (JsonNode g : groundTruth) {
             long id = g.get("jobPostingId").asLong();
+            String company = g.get("company").asString();
+            JsonNode knownForPosting = known.path(String.valueOf(id));
             PostingErrors errors = score(g, predicted.get(id), normalizer, totals);
-            describeChanges(id, g.get("company").asString(), errors, known.path(String.valueOf(id)), normalizer, changes);
+            describeChanges(id, company, errors, knownForPosting, normalizer, changes);
+            Set<String> added = minus(errors.requiredFn(), normalizer.keys(knownForPosting.path("requiredFn")));
+            if (!added.isEmpty()) {
+                newRequiredFn.add("id " + id + " " + company + " " + normalizer.show(added));
+            }
         }
 
         JsonNode thresholds = baseline.get("thresholds");
@@ -79,6 +94,11 @@ class ExtractionRegressionTest {
         checkMax(violations, "FP(통합)", totals.fp, thresholds.get("fp"));
         checkMax(violations, "FN(통합)", totals.fn, thresholds.get("fn"));
         checkMax(violations, "FN(필수)", totals.requiredFn, thresholds.get("requiredFn"));
+        if (!newRequiredFn.isEmpty()) {
+            violations.add("- knownErrors에 없는 새 필수 FN (합계와 관계없이 실패): " + String.join(", ", newRequiredFn)
+                    + " (knownErrors 변경 " + knownErrors.path("changedAt").asString()
+                    + ", 이유: " + knownErrors.path("reason").asString() + ")");
+        }
 
         if (!violations.isEmpty()) {
             fail(String.join("\n",
@@ -152,15 +172,19 @@ class ExtractionRegressionTest {
     private static void checkMin(List<String> violations, String label, int actual, JsonNode rule) {
         int min = rule.get("min").asInt();
         if (actual < min) {
-            violations.add("- " + label + " " + actual + " < 기준 " + min + " (기준 변경 " + rule.path("changedAt").asString() + ")");
+            violations.add("- " + label + " " + actual + " < 기준 " + min + ruleSource(rule));
         }
     }
 
     private static void checkMax(List<String> violations, String label, int actual, JsonNode rule) {
         int max = rule.get("max").asInt();
         if (actual > max) {
-            violations.add("- " + label + " " + actual + " > 기준 " + max + " (기준 변경 " + rule.path("changedAt").asString() + ")");
+            violations.add("- " + label + " " + actual + " > 기준 " + max + ruleSource(rule));
         }
+    }
+
+    private static String ruleSource(JsonNode rule) {
+        return " (기준 변경 " + rule.path("changedAt").asString() + ", 이유: " + rule.path("reason").asString() + ")";
     }
 
     private JsonNode readJson(Path path) throws Exception {
