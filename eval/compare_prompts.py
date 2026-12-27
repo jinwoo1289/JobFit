@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""프롬프트 v6(gpt-4o, luna none)와 v7(luna none) 비교. LLM을 부르지 않는다. 합격 기준은 eval/model-comparison/README.md 참고.
+"""새 프롬프트(luna none)를 직전 버전(luna none), gpt-4o v6와 비교. LLM을 부르지 않는다. 합격 기준은 eval/model-comparison/README.md 참고.
 
 사용법 (레포 루트에서):
-    python eval/compare_prompts.py
+    python eval/compare_prompts.py 7    # v6와 비교
+    python eval/compare_prompts.py 8    # v7과 비교
 
-읽는 것: eval/model-comparison/raw/main, eval/model-comparison/raw/v7 (로컬 전용)
-쓰는 것: eval/model-comparison/results-v7.md, eval/model-comparison/predictions/luna-none-v7-r<N>.json
+읽는 것: eval/model-comparison/raw/main(v6), eval/model-comparison/raw/v<버전> (로컬 전용)
+쓰는 것: eval/model-comparison/results-v<버전>.md, eval/model-comparison/predictions/luna-none-v<버전>-r<N>.json
 """
 import json
 import statistics as st
+import sys
 from collections import Counter
 from pathlib import Path
 
@@ -17,7 +19,9 @@ from compare_models import MARGIN, OUT, load, pct, table
 
 HERE = Path(__file__).resolve().parent
 RAW = OUT / "raw"
-RUNS = {"gpt-4o v6": (RAW / "main", "gpt-4o"), "luna none v6": (RAW / "main", "luna-none"), "luna none v7": (RAW / "v7", "luna-none")}
+VERSION = int(sys.argv[1])
+RUNS = {"gpt-4o v6": (RAW / "main", "gpt-4o"),
+        **{f"luna none v{v}": (RAW / ("main" if v == 6 else f"v{v}"), "luna-none") for v in (VERSION - 1, VERSION)}}
 BASE, OLD, NEW = RUNS
 # v6 예시에 문장이 들어 있던 공고 (check_prompt_overlap.py로 확인)
 LEAKED = {2, 3, 4, 5, 9, 12, 16, 17, 19, 21, 44, 45, 46, 83}
@@ -43,8 +47,8 @@ def main():
     infra = [k for k, d in D.items() if d["outcome"].startswith("INFRA_")]
     if absent or infra:
         raise SystemExit(f"채점하지 않음. 빠진 호출 {absent}, 재실행도 인프라 오류 {infra}")
-    if {d.get("promptVersion") for (n, _, _), d in D.items() if n == NEW} != {7}:
-        raise SystemExit("raw/v7의 프롬프트 버전이 7이 아님")
+    if {d.get("promptVersion") for (n, _, _), d in D.items() if n == NEW} != {VERSION}:
+        raise SystemExit(f"raw/v{VERSION}의 프롬프트 버전이 {VERSION}이 아님")
 
     def skills(d):
         ok = d["outcome"] == "SUCCESS"
@@ -65,12 +69,12 @@ def main():
                   **({"requiredAnyOf": D[NEW, r, i]["requiredAnyOf"], "raw": D[NEW, r, i]["raw"]} if D[NEW, r, i]["outcome"] == "SUCCESS" else {}),
                   "latencyMs": D[NEW, r, i]["durationMs"]} for i in G]
         first = D[NEW, r, next(iter(G))]
-        (OUT / "predictions" / f"luna-none-v7-r{r}.json").write_text(json.dumps({
-            "promptVersion": 7, "model": first["responseModel"], "parameters": first["parameters"], "runAt": first["runAt"],
+        (OUT / "predictions" / f"luna-none-v{VERSION}-r{r}.json").write_text(json.dumps({
+            "promptVersion": VERSION, "model": first["responseModel"], "parameters": first["parameters"], "runAt": first["runAt"],
             "postings": len(items), "failed": sum("error" in x for x in items), "items": items,
         }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    L = ["AI 초안 — 검토: 미완료", "", "# 프롬프트 v7 결과 (gpt-6-luna, reasoning none)", "",
+    L = ["AI 초안 — 검토: 미완료", "", f"# 프롬프트 v{VERSION} 결과 (gpt-6-luna, reasoning none)", "",
          "공고마다 3회. `eval/compare_prompts.py`가 만든 파일이라 직접 고치지 않는다.", ""]
     groups = {"31건 (합격 판정)": set(G), "28건 (9·16·17 제외)": set(G) - {9, 16, 17}, "17건 (v6 예시에 문장이 없던 공고)": set(G) - LEAKED}
     for title, ids in groups.items():
@@ -87,7 +91,7 @@ def main():
         L += [f"## 정확도: {title}", ""]
         L += table(["조건", "통합 P", "통합 R", "통합 F1", "필수 P", "필수 R", "필수 F1", "우대 F1", "레벨 정확도", "회차별 통합 F1", "회차별 필수 F1"], rows)
         dm, dr = (mean[NEW][k] - mean[BASE][k] for k in (0, 1))
-        line = f"v7 − gpt-4o v6: 통합 {dm:+.4f}, 필수 {dr:+.4f}"
+        line = f"v{VERSION} − gpt-4o v6: 통합 {dm:+.4f}, 필수 {dr:+.4f}"
         if len(ids) == len(G):
             line += f" → **{'합격' if min(dm, dr) >= -MARGIN else '불합격'}** (둘 다 -0.01 이상이면 합격)"
         L += [line, ""]
@@ -129,8 +133,8 @@ def main():
                 out.append([f"{i} {company[i]}", *row])
         return out
 
-    L += ["### v7에서 남은 우대→필수", ""] + table(["공고", *RUNS], moved("up"))
-    L += ["### v7에서 필수→우대", ""] + table(["공고", *RUNS], moved("down"))
+    L += [f"### v{VERSION}에서 남은 우대→필수", ""] + table(["공고", *RUNS], moved("up"))
+    L += [f"### v{VERSION}에서 필수→우대", ""] + table(["공고", *RUNS], moved("down"))
 
     # 자격증·경력·직무
     def content(n, r, i):
@@ -147,7 +151,7 @@ def main():
             v = [values(n, i, f) for n in RUNS]
             if v[1] != v[2]:
                 rows.append([f"{i} {company[i]}", f, *(" / ".join(f"{k}×{m}" for k, m in c.most_common()) for c in v)])
-    L += ["## 자격증·경력·직무가 v6(luna none)와 달라진 공고", "", "후처리 전 응답 값과 3회 중 나온 횟수.", ""]
+    L += [f"## 자격증·경력·직무가 v{VERSION - 1}(luna none)와 달라진 공고", "", "후처리 전 응답 값과 3회 중 나온 횟수.", ""]
     L += table(["공고", "항목", *RUNS], rows)
 
     # 판정
@@ -175,7 +179,7 @@ def main():
     L += ["## 일치율·응답 시간·비용", ""]
     L += table(["조건", "3회 모두 같은 공고", "평균 ms", "p95 ms", "실제 비용", "캐시 없음 가정", "결과"], rows)
 
-    (OUT / "results-v7.md").write_text("\n".join(L), encoding="utf-8")
+    (OUT / f"results-v{VERSION}.md").write_text("\n".join(L), encoding="utf-8")
     print("\n".join(L))
 
 
