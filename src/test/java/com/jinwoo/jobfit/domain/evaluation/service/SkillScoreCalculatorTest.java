@@ -256,6 +256,36 @@ class SkillScoreCalculatorTest {
         assertThat(calculator.calculatePreference(skills(), projects(), List.of()).excluded()).isTrue();
     }
 
+    // "API"는 "rest api"로 정규화되므로, 원래 표기로는 API가 앞이지만 정규화한 이름으로는 MySQL이 앞이다.
+    @Test
+    void matchDetailForGroups_sameScore_picksByNormalizedNameRegardlessOfOrder() {
+        List<UserSkill> skills = List.of(new UserSkill(profile(), "API"), new UserSkill(profile(), "MySQL"));
+
+        assertThat(matchedInGroup(skills, List.of("API", "MySQL"))).containsExactly("MySQL");
+        assertThat(matchedInGroup(skills, List.of("MySQL", "API"))).containsExactly("MySQL");
+    }
+
+    @Test
+    void matchDetailForGroups_sameScoreAndNormalizedName_picksByOriginalNameRegardlessOfOrder() {
+        List<UserSkill> skills = List.of(new UserSkill(profile(), "Docker"));
+
+        assertThat(matchedInGroup(skills, List.of("Docker", "DOCKER"))).containsExactly("DOCKER");
+        assertThat(matchedInGroup(skills, List.of("DOCKER", "Docker"))).containsExactly("DOCKER");
+    }
+
+    // 이름순은 동점일 때만 쓴다. 프로젝트에서도 사용한 Redis(100점)가 이름이 앞선 Kotlin(60점)보다 우선한다.
+    @Test
+    void matchDetailForGroups_differentScore_picksHigherScoreRegardlessOfName() {
+        List<UserSkill> skills = List.of(new UserSkill(profile(), "Kotlin"), new UserSkill(profile(), "Redis"));
+
+        assertThat(matchedInGroup(skills, List.of("Kotlin", "Redis"))).containsExactly("Redis");
+        assertThat(matchedInGroup(skills, List.of("Redis", "Kotlin"))).containsExactly("Redis");
+    }
+
+    private List<String> matchedInGroup(List<UserSkill> skills, List<String> group) {
+        return calculator.matchDetailForGroups(skills, projects(), List.of(group)).matchedSkills();
+    }
+
     private static List<UserSkill> skills() {
         UserProfile profile = profile();
         return List.of(

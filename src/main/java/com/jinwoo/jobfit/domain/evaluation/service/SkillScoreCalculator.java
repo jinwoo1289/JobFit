@@ -98,17 +98,28 @@ public class SkillScoreCalculator {
                 .toList();
     }
 
+    // 점수가 같으면 이름순으로 고른다. 그룹 안의 나열 순서에 따라 근거의 기술명이 달라지지 않게 하기 위함.
     private Optional<String> bestMatchedMember(List<String> group, Set<String> userSkillNames, Set<String> userTechStacks) {
         String best = null;
+        String bestNormalized = null;
         double bestScore = NO_MATCH_SCORE;
         for (String skill : group) {
-            double score = scoreOf(skillAliasNormalizer.normalize(skill), userSkillNames, userTechStacks);
-            if (score > bestScore) {
+            String normalized = skillAliasNormalizer.normalize(skill);
+            double score = scoreOf(normalized, userSkillNames, userTechStacks);
+            boolean winsTie = best != null && score == bestScore && precedes(skill, normalized, best, bestNormalized);
+            if (score > bestScore || winsTie) {
                 best = skill;
+                bestNormalized = normalized;
                 bestScore = score;
             }
         }
         return Optional.ofNullable(best);
+    }
+
+    // 정규화한 기술명의 사전순, 그것도 같으면("Docker"/"DOCKER", "API"/"REST API") 원래 표기의 사전순으로 비교한다.
+    private static boolean precedes(String skill, String normalized, String other, String otherNormalized) {
+        int byNormalized = normalized.compareTo(otherNormalized);
+        return byNormalized != 0 ? byNormalized < 0 : skill.compareTo(other) < 0;
     }
 
     private List<String> projectsUsing(String normalizedSkill, List<UserProject> projects) {
