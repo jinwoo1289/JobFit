@@ -49,12 +49,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * 모델 교체 비교 러너. model-compare 프로필에서만 뜬다. 조건·합격 기준·실패 처리는 eval/model-comparison/README.md 참고.
  *
  * 실행 (레포 루트, max-calls를 넘기면 시작하지 않거나 멈춘다):
- *   ./gradlew bootRun --args='--spring.profiles.active=model-compare --server.port=0 --compare.mode=extraction --compare.max-calls=1
+ *   ./gradlew bootRun --args='--spring.profiles.active=model-compare --server.port=0 --compare.mode=extraction --compare.max-calls=1 --compare.max-cost-usd=2.5
  *     --compare.conditions=luna-none --compare.ids=45 --compare.rounds=1 --compare.output=eval/model-comparison/raw/trial'
  *
  * - 프롬프트·스키마·후처리는 서비스 클래스를 그대로 쓰고 LLM 클라이언트만 바꾼다. 추출·근거 캐시와 llm_call_logs에 쓰지 않는다.
@@ -66,6 +67,7 @@ import java.util.Optional;
 @RequiredArgsConstructor
 class ModelComparisonRunner {
 
+    private static final Path RAW_ROOT = Path.of("eval/model-comparison/raw");
     private static final int MAX_CONSECUTIVE_INFRA_FAILURES = 3;
 
     private final JobPostingRepository jobPostingRepository;
@@ -101,11 +103,15 @@ class ModelComparisonRunner {
     private int rounds;
     @Value("${compare.max-calls}")
     private int maxCalls;
+    // 누적 비용(달러)이 이 값에 닿으면 다음 호출을 하지 않고 멈춘다. 누적은 raw/ 아래에 이미 저장된 호출까지 합친다.
+    @Value("${compare.max-cost-usd}")
+    private double maxCostUsd;
     @Value("${compare.output}")
     private String output;
 
     private final Map<ModelComparisonCondition, ModelComparisonClient> clients = new EnumMap<>(ModelComparisonCondition.class);
     private int calls;
+    private double totalCostUsd;
     private int consecutiveInfraFailures;
 
     private record Task(ModelComparisonCondition condition, int round, long jobPostingId) {
@@ -137,7 +143,8 @@ class ModelComparisonRunner {
         if (pending.size() > maxCalls) {
             throw new IllegalStateException("예정 호출 " + pending.size() + "회가 max-calls " + maxCalls + "회를 넘음");
         }
-        log.info("[compare] {} 예정 호출 {}회 (max-calls {})", mode, pending.size(), maxCalls);
+        totalCostUsd = savedCostUsd();
+        log.info("[compare] {} 예정 호출 {}회 (max-calls {}), 지금까지 비용 ${}", mode, pending.size(), maxCalls, totalCostUsd);
         for (Task task : pending) {
             execute(task, 1);
         }
@@ -151,7 +158,7 @@ class ModelComparisonRunner {
                 execute(task, 2);
             }
         }
-        log.info("[compare] 완료: 호출 {}회, 저장 위치 {}", calls, output);
+        log.info("[compare] 완료: 호출 {}회, 누적 비용 ${}, 저장 위치 {}", calls, totalCostUsd, output);
     }
 
     // 시간대에 따른 응답 속도 차이가 한 조건에 몰리지 않도록, 공고·회차마다 조건 순서를 돌린다.
@@ -181,7 +188,24 @@ class ModelComparisonRunner {
         return all;
     }
 
+    private double savedCostUsd() throws IOException {
+        if (!Files.exists(RAW_ROOT)) {
+            return 0;
+        }
+        double sum = 0;
+        try (Stream<Path> files = Files.walk(RAW_ROOT)) {
+            for (Path file : files.filter(f -> f.getFileName().toString().matches("\\d+\\.a\\d\\.json")).toList()) {
+                JsonNode saved = objectMapper.readTree(Files.readString(file));
+                sum += ModelComparisonCondition.of(saved.get("condition").asString()).costUsd(saved.at("/response/usage"));
+            }
+        }
+        return sum;
+    }
+
     private void execute(Task task, int attempt) throws IOException {
+        if (totalCostUsd >= maxCostUsd) {
+            throw new IllegalStateException("누적 비용 $" + totalCostUsd + "가 상한 $" + maxCostUsd + "에 도달");
+        }
         JobPosting posting = jobPostingRepository.findById(task.jobPostingId())
                 .orElseThrow(() -> new IllegalStateException("공고 없음: " + task.jobPostingId()));
         ModelComparisonClient client = clients.computeIfAbsent(task.condition(),
@@ -219,6 +243,11 @@ class ModelComparisonRunner {
         result.put("httpStatus", call.httpStatus());
         result.put("durationMs", call.durationMs());
         result.put("responseModel", response == null ? null : response.path("model").asString(null));
+        JsonNode usage = response == null ? objectMapper.createObjectNode() : response.path("usage");
+        double costUsd = task.condition().costUsd(usage);
+        totalCostUsd += costUsd;
+        result.put("costUsd", costUsd);
+        result.put("costWithoutCacheUsd", task.condition().costWithoutCacheUsd(usage));
         result.put("error", call.error());
         result.put("longestPostingOverlap", longestCommonSubstring(call.content(), posting.getDescription()));
         result.putAll(parsed);

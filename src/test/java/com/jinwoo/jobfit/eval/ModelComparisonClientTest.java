@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 /**
  * 모델 비교 측정의 요청 파라미터와 실패 분류를 확인한다. 실제 OpenAI는 호출하지 않는다.
@@ -83,6 +84,18 @@ class ModelComparisonClientTest {
         assertThat(classify(200, response("stop", "{\"skills\":[]}"))).isEqualTo(Outcome.MODEL_SCHEMA);
         assertThat(classify(200, response("stop", "{\"skills\":[1],\"years\":null}"))).isEqualTo(Outcome.MODEL_SCHEMA);
         assertThat(classify(200, response("stop", "{\"skills\":[],\"years\":1,\"extra\":1}"))).isEqualTo(Outcome.MODEL_SCHEMA);
+    }
+
+    @Test
+    void costSeparatesCachedAndWrittenTokens() {
+        var usage = objectMapper.readTree("""
+                {"prompt_tokens": 1000000, "completion_tokens": 100000,
+                 "prompt_tokens_details": {"cached_tokens": 400000, "cache_write_tokens": 500000}}""");
+
+        // 일반 10만 × 0.1 + 캐시 40만 × 0.01 + 쓰기 50만 × 0.125 + 출력 10만 × 0.5 (100만 토큰당)
+        assertThat(ModelComparisonCondition.LUNA_NONE.costUsd(usage)).isCloseTo(0.1265, within(1e-9));
+        assertThat(ModelComparisonCondition.LUNA_NONE.costWithoutCacheUsd(usage)).isCloseTo(0.15, within(1e-9));
+        assertThat(ModelComparisonCondition.GPT_4O.costUsd(objectMapper.createObjectNode())).isZero();
     }
 
     @Test
