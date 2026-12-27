@@ -26,9 +26,11 @@ import java.util.Map;
 public class OpenAiLlmClient implements LlmClient {
 
     private static final String CHAT_COMPLETIONS_URL = "https://api.openai.com/v1/chat/completions";
-    // 근거 생성 시 지시 준수율이 낮아 matchedPoints/gapPoints 분류가 반복적으로 뒤바뀌는 문제가 있어 상향했다.
-    public static final String MODEL = "gpt-4o";
-    private static final int MAX_TOKENS = 2000;
+    // gpt-4o API 종료(2027-01-14)로 교체했다. 파라미터는 정답셋 비교에서 합격한 조건(luna-none)과 같다: eval/model-comparison/README.md
+    // 캐시 키에 모델이 없으므로, 모델을 바꾸면 추출·근거 프롬프트 버전도 함께 올려야 옛 모델의 캐시가 남지 않는다.
+    public static final String MODEL = "gpt-6-luna";
+    private static final String REASONING_EFFORT = "none";
+    private static final int MAX_COMPLETION_TOKENS = 2000;
 
     private final RestClient restClient;
 
@@ -91,7 +93,8 @@ public class OpenAiLlmClient implements LlmClient {
     private Map<String, Object> baseRequestBody(String systemPrompt, String userPrompt) {
         Map<String, Object> requestBody = new LinkedHashMap<>();
         requestBody.put("model", MODEL);
-        requestBody.put("max_tokens", MAX_TOKENS);
+        requestBody.put("reasoning_effort", REASONING_EFFORT);
+        requestBody.put("max_completion_tokens", MAX_COMPLETION_TOKENS);
         requestBody.put("temperature", 0);
         requestBody.put("messages", List.of(
                 Map.of("role", "system", "content", systemPrompt),
