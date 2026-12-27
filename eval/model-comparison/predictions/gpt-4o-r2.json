@@ -1,0 +1,1130 @@
+{
+  "promptVersion": 6,
+  "model": "gpt-4o-2024-08-06",
+  "parameters": {
+    "model": "gpt-4o",
+    "max_tokens": 2000,
+    "temperature": 0
+  },
+  "runAt": "2026-12-27T15:06:08.101881100+09:00",
+  "postings": 31,
+  "failed": 0,
+  "items": [
+    {
+      "jobPostingId": 2,
+      "required": [
+        "Python",
+        "SQL"
+      ],
+      "preferred": [
+        "Claude",
+        "ChatGPT",
+        "GitHub Copilot",
+        "Cursor",
+        "FastAPI",
+        "Django",
+        "PostgreSQL",
+        "Redis",
+        "Docker",
+        "Linux",
+        "Git"
+      ],
+      "latencyMs": 1452,
+      "requiredAnyOf": [],
+      "raw": {
+        "requiredAnyOf": [],
+        "preferred": [
+          "Claude",
+          "ChatGPT",
+          "GitHub Copilot",
+          "Cursor",
+          "FastAPI",
+          "Django",
+          "PostgreSQL",
+          "Redis",
+          "Docker",
+          "Linux",
+          "Git"
+        ],
+        "required": [
+          "Python",
+          "REST API",
+          "SQL"
+        ]
+      }
+    },
+    {
+      "jobPostingId": 3,
+      "required": [
+        "FastAPI",
+        "PostgreSQL",
+        "SQL",
+        "Git",
+        "Python",
+        "Java"
+      ],
+      "preferred": [
+        "FastAPI",
+        "Django",
+        "Spring Boot",
+        "PostgreSQL",
+        "MySQL",
+        "React",
+        "TypeScript",
+        "Docker",
+        "Linux"
+      ],
+      "latencyMs": 1854,
+      "requiredAnyOf": [
+        [
+          "Python",
+          "Java"
+        ]
+      ],
+      "raw": {
+        "requiredAnyOf": [
+          [
+            "Python",
+            "Java"
+          ]
+        ],
+        "preferred": [
+          "FastAPI",
+          "Django",
+          "Spring Boot",
+          "PostgreSQL",
+          "MySQL",
+          "React",
+          "TypeScript",
+          "Docker",
+          "Linux"
+        ],
+        "required": [
+          "Python",
+          "FastAPI",
+          "PostgreSQL",
+          "SQL",
+          "REST API",
+          "Git",
+          "Java"
+        ]
+      }
+    },
+    {
+      "jobPostingId": 4,
+      "required": [
+        "React",
+        "Java",
+        "Spring Boot"
+      ],
+      "preferred": [
+        "Jira",
+        "Bitbucket",
+        "Confluence"
+      ],
+      "latencyMs": 1207,
+      "requiredAnyOf": [],
+      "raw": {
+        "requiredAnyOf": [],
+        "preferred": [
+          "Jira",
+          "Bitbucket",
+          "Confluence"
+        ],
+        "required": [
+          "React",
+          "Java",
+          "Spring Boot"
+        ]
+      }
+    },
+    {
+      "jobPostingId": 5,
+      "required": [
+        "PostgreSQL",
+        "Python",
+        "TypeScript",
+        "AWS",
+        "Azure",
+        "GCP"
+      ],
+      "preferred": [
+        "React",
+        "Next.js",
+        "Claude Code",
+        "Cursor"
+      ],
+      "latencyMs": 1458,
+      "requiredAnyOf": [
+        [
+          "Python",
+          "TypeScript"
+        ],
+        [
+          "AWS",
+          "Azure",
+          "GCP"
+        ]
+      ],
+      "raw": {
+        "requiredAnyOf": [
+          [
+            "Python",
+            "TypeScript"
+          ],
+          [
+            "AWS",
+            "Azure",
+            "GCP"
+          ]
+        ],
+        "preferred": [
+          "React",
+          "Next.js",
+          "Claude Code",
+          "Cursor"
+        ],
+        "required": [
+          "Python",
+          "TypeScript",
+          "LLM",
+          "AI Agent",
+          "PostgreSQL",
+          "AWS",
+          "Azure",
+          "GCP"
+        ]
+      }
+    },
+    {
+      "jobPostingId": 8,
+      "required": [],
+      "preferred": [
+        "Kotlin",
+        "Spring Boot",
+        "Spring Batch",
+        "QueryDSL",
+        "JPA",
+        "Node.js",
+        "JavaScript",
+        "Nest.js",
+        "TypeORM",
+        "Python",
+        "PostgreSQL",
+        "MySQL",
+        "Redis",
+        "Apache Kafka",
+        "Airflow",
+        "AWS"
+      ],
+      "latencyMs": 1266,
+      "requiredAnyOf": [],
+      "raw": {
+        "requiredAnyOf": [
+          [
+            "Backend Development",
+            "Fullstack Development"
+          ]
+        ],
+        "preferred": [
+          "Kotlin",
+          "Spring Boot",
+          "Spring Batch",
+          "QueryDSL",
+          "JPA",
+          "Node.js",
+          "JavaScript",
+          "Nest.js",
+          "TypeORM",
+          "Python",
+          "PostgreSQL",
+          "MySQL",
+          "Redis",
+          "Apache Kafka",
+          "Airflow",
+          "AWS"
+        ],
+        "required": [
+          "Backend Development",
+          "Fullstack Development"
+        ]
+      }
+    },
+    {
+      "jobPostingId": 9,
+      "required": [
+        "Java",
+        "Kotlin",
+        "Spring Boot"
+      ],
+      "preferred": [],
+      "latencyMs": 1238,
+      "requiredAnyOf": [],
+      "raw": {
+        "requiredAnyOf": [],
+        "preferred": [],
+        "required": [
+          "Java",
+          "Kotlin",
+          "Spring Boot"
+        ]
+      }
+    },
+    {
+      "jobPostingId": 11,
+      "required": [
+        "Java",
+        "Python",
+        "Spring Boot",
+        "SQL",
+        "React",
+        "Vue.js",
+        "TypeScript"
+      ],
+      "preferred": [],
+      "latencyMs": 1281,
+      "requiredAnyOf": [
+        [
+          "Java",
+          "Python",
+          "Spring Boot",
+          "SQL"
+        ],
+        [
+          "React",
+          "Vue.js",
+          "TypeScript"
+        ]
+      ],
+      "raw": {
+        "requiredAnyOf": [
+          [
+            "Java",
+            "Python",
+            "Spring Boot",
+            "SQL"
+          ],
+          [
+            "React",
+            "Vue.js",
+            "TypeScript"
+          ]
+        ],
+        "preferred": [],
+        "required": [
+          "Java",
+          "Python",
+          "Spring Boot",
+          "SQL",
+          "React",
+          "Vue.js",
+          "TypeScript"
+        ]
+      }
+    },
+    {
+      "jobPostingId": 12,
+      "required": [
+        "Linux"
+      ],
+      "preferred": [
+        "Java",
+        "Kotlin",
+        "Spring Framework",
+        "Kubernetes",
+        "Istio",
+        "Redis",
+        "Kafka",
+        "ELK"
+      ],
+      "latencyMs": 1605,
+      "requiredAnyOf": [],
+      "raw": {
+        "requiredAnyOf": [],
+        "preferred": [
+          "Java",
+          "Kotlin",
+          "Spring Framework",
+          "Kubernetes",
+          "Istio",
+          "Redis",
+          "Kafka",
+          "ELK"
+        ],
+        "required": [
+          "Linux"
+        ]
+      }
+    },
+    {
+      "jobPostingId": 16,
+      "required": [
+        "Windows Server",
+        "Linux",
+        "AWS",
+        "Active Directory",
+        "Azure"
+      ],
+      "preferred": [],
+      "latencyMs": 1593,
+      "requiredAnyOf": [],
+      "raw": {
+        "requiredAnyOf": [],
+        "preferred": [],
+        "required": [
+          "Windows Server",
+          "Linux",
+          "AWS",
+          "Active Directory",
+          "Azure"
+        ]
+      }
+    },
+    {
+      "jobPostingId": 17,
+      "required": [
+        "AWS"
+      ],
+      "preferred": [
+        "Java"
+      ],
+      "latencyMs": 1118,
+      "requiredAnyOf": [],
+      "raw": {
+        "requiredAnyOf": [],
+        "preferred": [
+          "Java"
+        ],
+        "required": [
+          "AWS"
+        ]
+      }
+    },
+    {
+      "jobPostingId": 18,
+      "required": [
+        "RDBMS",
+        "React",
+        "Vue",
+        "Spring",
+        "Node.js",
+        "Python",
+        "Golang"
+      ],
+      "preferred": [],
+      "latencyMs": 1246,
+      "requiredAnyOf": [
+        [
+          "React",
+          "Vue"
+        ],
+        [
+          "Spring",
+          "Node.js",
+          "Python",
+          "Golang"
+        ]
+      ],
+      "raw": {
+        "requiredAnyOf": [
+          [
+            "React",
+            "Vue"
+          ],
+          [
+            "Spring",
+            "Node.js",
+            "Python",
+            "Golang"
+          ],
+          [
+            "RDBMS",
+            "NoSQL"
+          ]
+        ],
+        "preferred": [],
+        "required": [
+          "REST API",
+          "React",
+          "Vue",
+          "Spring",
+          "Node.js",
+          "Python",
+          "Golang",
+          "RDBMS",
+          "NoSQL"
+        ]
+      }
+    },
+    {
+      "jobPostingId": 19,
+      "required": [],
+      "preferred": [
+        "Next.js",
+        "React",
+        "JSP",
+        "NestJS",
+        "Node.js",
+        "Java",
+        "Python",
+        "PostgreSQL",
+        "Oracle",
+        "GCP",
+        "Git"
+      ],
+      "latencyMs": 1535,
+      "requiredAnyOf": [],
+      "raw": {
+        "requiredAnyOf": [],
+        "preferred": [
+          "Next.js",
+          "React",
+          "JSP",
+          "NestJS",
+          "Node.js",
+          "Java",
+          "Python",
+          "PostgreSQL",
+          "Oracle",
+          "GCP",
+          "Git",
+          "CI/CD"
+        ],
+        "required": []
+      }
+    },
+    {
+      "jobPostingId": 20,
+      "required": [],
+      "preferred": [],
+      "latencyMs": 906,
+      "requiredAnyOf": [],
+      "raw": {
+        "requiredAnyOf": [],
+        "preferred": [],
+        "required": []
+      }
+    },
+    {
+      "jobPostingId": 21,
+      "required": [
+        "SQL"
+      ],
+      "preferred": [],
+      "latencyMs": 1244,
+      "requiredAnyOf": [],
+      "raw": {
+        "requiredAnyOf": [],
+        "preferred": [],
+        "required": [
+          "SQL"
+        ]
+      }
+    },
+    {
+      "jobPostingId": 22,
+      "required": [],
+      "preferred": [
+        "Java",
+        "Python",
+        "JavaScript"
+      ],
+      "latencyMs": 1307,
+      "requiredAnyOf": [],
+      "raw": {
+        "requiredAnyOf": [],
+        "preferred": [
+          "Java",
+          "Python",
+          "JavaScript",
+          "LLM",
+          "AI Agent",
+          "Cloud"
+        ],
+        "required": []
+      }
+    },
+    {
+      "jobPostingId": 23,
+      "required": [
+        "Java",
+        "Spring Framework",
+        "React",
+        "TypeScript"
+      ],
+      "preferred": [
+        "RDBMS",
+        "SQL",
+        "Redux"
+      ],
+      "latencyMs": 1224,
+      "requiredAnyOf": [],
+      "raw": {
+        "requiredAnyOf": [],
+        "preferred": [
+          "RDBMS",
+          "SQL",
+          "Redux",
+          "HTTP"
+        ],
+        "required": [
+          "Java",
+          "Spring Framework",
+          "React",
+          "TypeScript"
+        ]
+      }
+    },
+    {
+      "jobPostingId": 26,
+      "required": [
+        "Java",
+        "Spring Framework",
+        "RDB"
+      ],
+      "preferred": [
+        "Git",
+        "Docker",
+        "Kubernetes",
+        "gRPC",
+        "GraphQL",
+        "AWS",
+        "Redis",
+        "OpenSearch",
+        "ClickHouse",
+        "Keycloak"
+      ],
+      "latencyMs": 1372,
+      "requiredAnyOf": [],
+      "raw": {
+        "requiredAnyOf": [
+          [
+            "RDB",
+            "NoSQL"
+          ]
+        ],
+        "preferred": [
+          "Git",
+          "Docker",
+          "Kubernetes",
+          "gRPC",
+          "GraphQL",
+          "AWS",
+          "Redis",
+          "OpenSearch",
+          "ClickHouse",
+          "Keycloak"
+        ],
+        "required": [
+          "Java",
+          "Spring Framework",
+          "API",
+          "RDB",
+          "NoSQL"
+        ]
+      }
+    },
+    {
+      "jobPostingId": 27,
+      "required": [
+        "Go",
+        "Java",
+        "Python",
+        "PostgreSQL",
+        "MySQL",
+        "NHN Cloud",
+        "AWS",
+        "OpenStack"
+      ],
+      "preferred": [
+        "Go",
+        "NHN Cloud",
+        "AWS",
+        "OpenStack",
+        "KVM",
+        "VMware",
+        "Kubernetes",
+        "NATS",
+        "Kafka",
+        "RabbitMQ"
+      ],
+      "latencyMs": 2030,
+      "requiredAnyOf": [
+        [
+          "Go",
+          "Java",
+          "Python"
+        ],
+        [
+          "PostgreSQL",
+          "MySQL"
+        ],
+        [
+          "NHN Cloud",
+          "AWS",
+          "OpenStack"
+        ]
+      ],
+      "raw": {
+        "requiredAnyOf": [
+          [
+            "Go",
+            "Java",
+            "Python"
+          ],
+          [
+            "PostgreSQL",
+            "MySQL"
+          ],
+          [
+            "NHN Cloud",
+            "AWS",
+            "OpenStack"
+          ]
+        ],
+        "preferred": [
+          "Go",
+          "NHN Cloud",
+          "AWS",
+          "OpenStack",
+          "KVM",
+          "VMware",
+          "Kubernetes",
+          "NATS",
+          "Kafka",
+          "RabbitMQ"
+        ],
+        "required": [
+          "Go",
+          "Java",
+          "Python",
+          "PostgreSQL",
+          "MySQL",
+          "NHN Cloud",
+          "AWS",
+          "OpenStack"
+        ]
+      }
+    },
+    {
+      "jobPostingId": 28,
+      "required": [
+        "Python",
+        "Node.js",
+        "SQL",
+        "gRPC",
+        "Git",
+        "FastAPI",
+        "Django"
+      ],
+      "preferred": [
+        "MES",
+        "ERP",
+        "TDD",
+        "Python",
+        "Java",
+        "React",
+        "MySQL",
+        "MSSQL",
+        "MongoDB",
+        "GCP",
+        "AWS",
+        "Docker"
+      ],
+      "latencyMs": 1821,
+      "requiredAnyOf": [
+        [
+          "FastAPI",
+          "Django"
+        ]
+      ],
+      "raw": {
+        "requiredAnyOf": [
+          [
+            "FastAPI",
+            "Django"
+          ]
+        ],
+        "preferred": [
+          "MES",
+          "ERP",
+          "TDD",
+          "CI/CD",
+          "Python",
+          "Java",
+          "React",
+          "MySQL",
+          "MSSQL",
+          "MongoDB",
+          "GCP",
+          "AWS",
+          "Docker"
+        ],
+        "required": [
+          "Python",
+          "Node.js",
+          "SQL",
+          "NoSQL",
+          "REST API",
+          "gRPC",
+          "Git",
+          "CI/CD",
+          "FastAPI",
+          "Django"
+        ]
+      }
+    },
+    {
+      "jobPostingId": 29,
+      "required": [
+        "Python",
+        "FastAPI",
+        "Git",
+        "Docker",
+        "Linux",
+        "Redis",
+        "Kubernetes"
+      ],
+      "preferred": [],
+      "latencyMs": 1390,
+      "requiredAnyOf": [],
+      "raw": {
+        "requiredAnyOf": [],
+        "preferred": [],
+        "required": [
+          "Python",
+          "REST API",
+          "FastAPI",
+          "Git",
+          "Docker",
+          "Linux",
+          "Machine Learning",
+          "Redis",
+          "Kubernetes"
+        ]
+      }
+    },
+    {
+      "jobPostingId": 44,
+      "required": [
+        "Kotlin",
+        "Spring Framework",
+        "Spring Boot",
+        "MySQL",
+        "Redis"
+      ],
+      "preferred": [],
+      "latencyMs": 1307,
+      "requiredAnyOf": [],
+      "raw": {
+        "requiredAnyOf": [],
+        "preferred": [],
+        "required": [
+          "Kotlin",
+          "Spring Framework",
+          "Spring Boot",
+          "MySQL",
+          "Redis"
+        ]
+      }
+    },
+    {
+      "jobPostingId": 45,
+      "required": [
+        "Java",
+        "Git",
+        "Linux",
+        "Windows"
+      ],
+      "preferred": [
+        "Java",
+        "C#",
+        ".NET",
+        "JavaScript",
+        "C",
+        "C++",
+        "Python",
+        "Node.js",
+        "Spring",
+        "Spring Boot",
+        "Git",
+        "Maven",
+        "Gradle"
+      ],
+      "latencyMs": 1599,
+      "requiredAnyOf": [
+        [
+          "Linux",
+          "Windows"
+        ]
+      ],
+      "raw": {
+        "requiredAnyOf": [
+          [
+            "Linux",
+            "Windows"
+          ]
+        ],
+        "preferred": [
+          "Java",
+          "C#",
+          ".NET",
+          "JavaScript",
+          "C",
+          "C++",
+          "Python",
+          "Node.js",
+          "Spring",
+          "Spring Boot",
+          "Git",
+          "Maven",
+          "Gradle"
+        ],
+        "required": [
+          "Java",
+          "Linux",
+          "Windows",
+          "Git"
+        ]
+      }
+    },
+    {
+      "jobPostingId": 46,
+      "required": [],
+      "preferred": [
+        "Python",
+        "JavaScript",
+        "Django",
+        "Next.js",
+        "PostgreSQL",
+        "ElasticSearch",
+        "AWS",
+        "Claude"
+      ],
+      "latencyMs": 1099,
+      "requiredAnyOf": [],
+      "raw": {
+        "requiredAnyOf": [],
+        "preferred": [
+          "Python",
+          "JavaScript",
+          "Django",
+          "Next.js",
+          "PostgreSQL",
+          "ElasticSearch",
+          "AWS",
+          "Claude"
+        ],
+        "required": []
+      }
+    },
+    {
+      "jobPostingId": 73,
+      "required": [
+        "MySQL",
+        "PostgreSQL",
+        "AWS"
+      ],
+      "preferred": [
+        "NestJS",
+        "Spring",
+        "Django",
+        "SQL",
+        "Git",
+        "Node.js",
+        "Docker",
+        "GraphQL",
+        "Claude",
+        "Copilot"
+      ],
+      "latencyMs": 1156,
+      "requiredAnyOf": [],
+      "raw": {
+        "requiredAnyOf": [],
+        "preferred": [
+          "NestJS",
+          "Spring",
+          "Django",
+          "SQL",
+          "Git",
+          "Node.js",
+          "Docker",
+          "GraphQL",
+          "Claude",
+          "Copilot"
+        ],
+        "required": [
+          "REST API",
+          "MySQL",
+          "PostgreSQL",
+          "AWS"
+        ]
+      }
+    },
+    {
+      "jobPostingId": 74,
+      "required": [],
+      "preferred": [],
+      "latencyMs": 1298,
+      "requiredAnyOf": [],
+      "raw": {
+        "requiredAnyOf": [],
+        "preferred": [],
+        "required": []
+      }
+    },
+    {
+      "jobPostingId": 79,
+      "required": [],
+      "preferred": [],
+      "latencyMs": 1375,
+      "requiredAnyOf": [],
+      "raw": {
+        "requiredAnyOf": [],
+        "preferred": [],
+        "required": []
+      }
+    },
+    {
+      "jobPostingId": 80,
+      "required": [
+        "HTML",
+        "CSS",
+        "Git",
+        "Java",
+        "JavaScript",
+        "TypeScript"
+      ],
+      "preferred": [
+        "Vue.js",
+        "Nuxt",
+        "React"
+      ],
+      "latencyMs": 1240,
+      "requiredAnyOf": [
+        [
+          "Java",
+          "JavaScript",
+          "TypeScript"
+        ]
+      ],
+      "raw": {
+        "requiredAnyOf": [
+          [
+            "Java",
+            "JavaScript",
+            "TypeScript"
+          ]
+        ],
+        "preferred": [
+          "REST API",
+          "Vue.js",
+          "Nuxt",
+          "React"
+        ],
+        "required": [
+          "HTML",
+          "CSS",
+          "Git",
+          "Java",
+          "JavaScript",
+          "TypeScript"
+        ]
+      }
+    },
+    {
+      "jobPostingId": 81,
+      "required": [],
+      "preferred": [
+        "Java",
+        "Python"
+      ],
+      "latencyMs": 1476,
+      "requiredAnyOf": [],
+      "raw": {
+        "requiredAnyOf": [],
+        "preferred": [
+          "Java",
+          "Python",
+          "LLM API"
+        ],
+        "required": []
+      }
+    },
+    {
+      "jobPostingId": 82,
+      "required": [
+        "Java",
+        "JavaScript",
+        "SQL",
+        "RDBMS"
+      ],
+      "preferred": [
+        "JIRA"
+      ],
+      "latencyMs": 1115,
+      "requiredAnyOf": [],
+      "raw": {
+        "requiredAnyOf": [
+          [
+            "RDBMS"
+          ]
+        ],
+        "preferred": [
+          "JIRA"
+        ],
+        "required": [
+          "Java",
+          "JavaScript",
+          "SQL",
+          "RDBMS"
+        ]
+      }
+    },
+    {
+      "jobPostingId": 83,
+      "required": [
+        "FastAPI",
+        "Django"
+      ],
+      "preferred": [
+        "Docker"
+      ],
+      "latencyMs": 1283,
+      "requiredAnyOf": [
+        [
+          "FastAPI",
+          "Django"
+        ]
+      ],
+      "raw": {
+        "requiredAnyOf": [
+          [
+            "FastAPI",
+            "Django"
+          ]
+        ],
+        "preferred": [
+          "Docker",
+          "CI/CD"
+        ],
+        "required": [
+          "FastAPI",
+          "Django"
+        ]
+      }
+    },
+    {
+      "jobPostingId": 84,
+      "required": [],
+      "preferred": [],
+      "latencyMs": 1098,
+      "requiredAnyOf": [],
+      "raw": {
+        "requiredAnyOf": [],
+        "preferred": [],
+        "required": []
+      }
+    }
+  ]
+}

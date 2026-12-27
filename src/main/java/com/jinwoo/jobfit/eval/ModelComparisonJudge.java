@@ -41,6 +41,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -50,7 +51,9 @@ import java.util.stream.Stream;
 
 /**
  * 저장된 추출 응답을 로컬 프로필로 판정·채점한다. LLM을 부르지 않는다. model-compare-judge 프로필에서만 뜬다.
- * 필수와 우대에 같은 기술이 함께 남은 경우, 우대에서 그 기술을 뺐을 때와 점수를 비교한다.
+ * - withoutDuplicates: 필수와 우대에 함께 남은 기술을 우대에서 뺀 결과.
+ * - groundTruth: 같은 응답에서 기술 목록만 정답셋으로 바꾼 결과(참고용). 정답셋에는 경력·자격증·직무가 없어 응답 값을 그대로 둔다.
+ * - flattened: 정답셋에는 택1 그룹이 없으므로, groundTruth와 점수를 비교할 수 있게 응답의 택1 그룹도 펼친 결과.
  *
  * 모든 공고의 마감이 지나 있어, 마감 전 시각으로 고정하고 실행한다:
  *   ./gradlew bootRun --args='--spring.profiles.active=model-compare-judge --server.port=0
@@ -112,6 +115,11 @@ class ModelComparisonJudge {
         }
         UserProfile profile = profiles.get(0);
 
+        Map<Long, JsonNode> groundTruth = new HashMap<>();
+        for (JsonNode g : read(Path.of("eval/ground_truth.json"))) {
+            groundTruth.put(g.get("jobPostingId").asLong(), g);
+        }
+
         List<Map<String, Object>> rows = new ArrayList<>();
         for (Path file : extractionFiles()) {
             JsonNode saved = read(file);
@@ -135,13 +143,28 @@ class ModelComparisonJudge {
             row.put("jobPostingId", posting.getId());
             row.put("duplicated", duplicated);
             row.put("asIs", judge(profile, posting, extraction));
-            row.put("withoutDuplicates", judge(profile, posting, new JobRequirementExtraction(
-                    extraction.requiredSkills(), extraction.requiredAnyOf(), preferredOnly,
-                    extraction.minYears(), extraction.maxYears(), extraction.newGraduateAllowed(),
-                    extraction.requiredCertificates(), extraction.preferredCertificates(), extraction.jobCategory())));
+            row.put("withoutDuplicates", judge(profile, posting, withSkills(extraction,
+                    extraction.requiredSkills(), extraction.requiredAnyOf(), preferredOnly)));
+            row.put("flattened", judge(profile, posting, withSkills(extraction,
+                    ExtractionEvalRunner.requiredForScoring(extraction), List.of(), extraction.preferredSkills())));
+            JsonNode truth = groundTruth.get(posting.getId());
+            row.put("groundTruth", judge(profile, posting, withSkills(extraction,
+                    strings(truth.get("required")), List.of(), strings(truth.get("preferred")))));
             rows.add(row);
         }
         return rows;
+    }
+
+    private static JobRequirementExtraction withSkills(JobRequirementExtraction e, List<String> required,
+                                                       List<List<String>> requiredAnyOf, List<String> preferred) {
+        return new JobRequirementExtraction(required, requiredAnyOf, preferred, e.minYears(), e.maxYears(),
+                e.newGraduateAllowed(), e.requiredCertificates(), e.preferredCertificates(), e.jobCategory());
+    }
+
+    private static List<String> strings(JsonNode array) {
+        List<String> values = new ArrayList<>();
+        array.forEach(v -> values.add(v.asString()));
+        return values;
     }
 
     // EvaluationService.judge와 같은 순서: 지원 조건 → 점수 → 전부 평가 제외면 정보 부족 → 총점.
