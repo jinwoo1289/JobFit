@@ -48,3 +48,6 @@ replay_pid*.log
 src/main/resources/seed/jobs.json
 eval/postings.json
 *.dump
+
+### 모델 비교 원본 응답 (공고 문구·프로필 내용이 섞일 수 있어 로컬 전용) ###
+eval/model-comparison/raw/
