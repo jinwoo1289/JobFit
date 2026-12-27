@@ -40,7 +40,7 @@ tasks.named('test') {
 		'eval/ground_truth.json',
 		'eval/vocab.json',
 		'eval/regression-baseline.json',
-		'eval/predictions/v0.1.json'
+		'eval/model-comparison/predictions/luna-none-v7-r2.json'
 	).withPropertyName('extractionRegressionInputs').withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
