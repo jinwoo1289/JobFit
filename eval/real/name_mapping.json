@@ -1,0 +1,5 @@
+{
+  "_comment": "실제 공고 5건 채점용 이름 맞춤. 추출 전에 고정했고 결과를 본 뒤 바꾸지 않는다. 공고별 맞춤은 real_ground_truth.json의 equivalents, 나머지 표기 차이는 eval/vocab.json을 그대로 쓴다.",
+  "AWS": ["SQS", "EKS", "ECS", "RDS", "Kinesis", "ElastiCache", "MWAA", "MediaConvert"],
+  "prefixes": ["", "Amazon ", "AWS "]
+}
