@@ -13,9 +13,9 @@
       "reason": "gpt-6-luna(none) + 프롬프트 v7 2회차(3회 중 통합 F1 중앙값)로 기준 교체. eval/model-comparison/results-v7.md. v0.1의 7건보다 늘었다. 업무 용어·개념어·협업 도구를 거르는 후처리를 넣으면 다시 낮춘다."
     },
     "fn": {
-      "max": 8,
-      "changedAt": "2026-12-27",
-      "reason": "gpt-6-luna(none) + 프롬프트 v7 2회차(3회 중 통합 F1 중앙값)로 기준 교체. eval/model-comparison/results-v7.md"
+      "max": 9,
+      "changedAt": "2026-12-28",
+      "reason": "gpt-6-luna(none) + 프롬프트 v7 2회차 기준 8건에서, 19번 우대 라벨에 SQL을 추가한 만큼 1건 올림(추출이 나빠진 것이 아님). 이 테스트는 공고 원문이 없어 SQL 보정이 적용되지 않는다. eval/review_log.md"
     },
     "requiredFn": {
       "max": 13,
@@ -25,14 +25,15 @@
   },
   "knownErrors": {
     "_comment": "공고(jobPostingId)별 현재 오류 목록. requiredFn은 판정에 쓴다: 여기 없는 필수 FN이 하나라도 생기면 thresholds 합계가 기준 이하여도 실패한다. fp·fn 목록은 판정에 쓰지 않고(개수는 thresholds로만 판정), 실패 메시지에서 새로 생긴 오류·해결된 오류를 보여 주는 데만 쓴다. 기술명은 vocab.json 별칭으로 정규화해 비교한다.",
-    "changedAt": "2026-12-27",
-    "reason": "gpt-6-luna(none) + 프롬프트 v7 2회차의 오류 목록 (score.py와 같은 규칙으로 생성, 사용자 확인 후 교체)",
+    "changedAt": "2026-12-28",
+    "reason": "gpt-6-luna(none) + 프롬프트 v7 2회차의 오류 목록 (score.py와 같은 규칙으로 생성, 사용자 확인 후 교체). 2026-12-28: 19번 우대 라벨에 SQL을 추가해 19번 fn만 맞춤 (이 테스트는 공고 원문이 없어 SQL 보정이 적용되지 않음)",
     "byPosting": {
       "4": {"fp": ["erp"], "fn": ["Git", "JIRA"], "requiredFn": ["Java", "React", "Spring Boot"]},
       "5": {"fn": ["SQL"], "requiredFn": ["Claude Code", "Cursor", "SQL"]},
       "8": {"fp": ["notion", "slack"]},
       "16": {"fp": ["Azure"], "fn": ["Entra ID"]},
       "18": {"fp": ["vectordb"], "fn": ["SQL"], "requiredFn": ["SQL"]},
+      "19": {"fn": ["SQL"]},
       "20": {"fp": ["hts", "mts", "web"]},
       "21": {"requiredFn": ["SQL"]},
       "22": {"fp": ["cloud native", "public cloud"]},
