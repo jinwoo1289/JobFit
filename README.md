@@ -497,5 +497,6 @@ Structured Outputs 스키마가 null을 허용하지 않아 LLM이 맞지 않는
   2. AWS 하위 서비스(SQS, EKS, RDS 등)를 `AWS`로 묶기. 지금은 채점에서만 묶어서, AWS 보유자도 "Amazon SQS"와는 일치하지 않음
   3. 필수·우대 보정. LLM이 우대로 뽑은 기술이 [자격요건]·[필요기술]·[필요지식] 섹션에도 적혀 있으면 코드가 필수로 올림. "~우대", "~면 좋음" 문장에 나온 경우는 제외
   4. `eval/labeling_rules.md`가 제외하는 업무 용어(ERP, MTS), 개념어(VectorDB), 협업 도구(Slack, Notion) 거르기
-  5. 추출 회귀 테스트 기준(`eval/regression-baseline.json`)을 줄어든 오류 수에 맞춰 다시 조이기
+  5. 필수 기술이 비면 우대만으로 100점이 나올 수 있는 점수 규칙 보정
+  6. 추출 회귀 테스트 기준(`eval/regression-baseline.json`)을 줄어든 오류 수에 맞춰 다시 조이기
 - "학습 가능"이라고 적힌 기술 제외
