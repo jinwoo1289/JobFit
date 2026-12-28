@@ -97,3 +97,18 @@ SYN 공고는 만든 공고다. [../synthetic/README.md](../synthetic/README.md)
 
 - 공고 3, 5, 16, 22, 44번. 세 조건에 같은 추출 결과(기존 캐시)와 같은 프로필을 넣고 1회씩 생성한다.
 - 모델명을 A/B/C로 가리고 공고마다 순서를 섞는다. 대응표는 사람이 고른 뒤에 공개한다.
+
+결과 (2026-12-28): **gpt-4o 2건, luna low 2건, luna none 0건.**
+
+| 공고 | A | B | C | 고른 것 |
+|---|---|---|---|---|
+| 5 | gpt-4o | luna low | luna none | A (gpt-4o) |
+| 16 | luna none | luna low | gpt-4o | C (gpt-4o) |
+| 22 | luna none | luna low | gpt-4o | B (luna low) |
+| 44 | luna none | luna low | gpt-4o | B (luna low) |
+
+- 3번은 세 조건이 모두 빈 목록이라 비교하지 않았다.
+- 22번 B의 두 항목은 모두 공고 [우대사항]에 있는 내용이다. luna none과 gpt-4o는 빈 목록이었다.
+- 44번 B에는 "1년 이상의 서버 개발 경력"이 빠졌다. luna none과 gpt-4o에는 있다.
+- 공고마다 1회씩만 생성했고 고른 공고도 4건이라, 모델의 우열로 보기에는 적다.
+- 그래도 근거 생성은 luna none으로 진행한다. 결정은 [결정 문서](../../docs/decisions/2026-12-27-llm-model-replacement.md)에 있다.
