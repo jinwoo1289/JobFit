@@ -41,6 +41,7 @@ class JobPostingSectionSplitterTest {
             "[자격요건/우대사항], COMBINED",
             "주요업무, DUTY",
             "[담당 업무], DUTY",
+            "[직무수행내용], DUTY",
             "[기술 스택], TECH_STACK",
             "사용기술, TECH_STACK",
             "우리 팀 사용 기술, TECH_STACK",
@@ -49,7 +50,8 @@ class JobPostingSectionSplitterTest {
             "Tech Stack, TECH_STACK",
             "[TECH STACK], TECH_STACK",
             "혜택 및 복지, ETC",
-            "채용 전형, ETC"
+            "채용 전형, ETC",
+            "[직업기초능력], ETC"
     })
     void split_knownHeading_changesSectionOfFollowingLines(String heading, JobPostingSection expected) {
         assertThat(splitter.split(heading + "\n배달 앱을 만들어 본 분")).containsExactly(

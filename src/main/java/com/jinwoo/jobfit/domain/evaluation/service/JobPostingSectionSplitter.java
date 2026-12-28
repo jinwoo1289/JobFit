@@ -27,11 +27,11 @@ class JobPostingSectionSplitter {
     private static final String REQUIRED_NAMES =
             "자격요건|자격조건|자격사항|지원자격|지원요건|응시자격|필수자격|필수요건|필수조건|필수사항|필요기술|필요지식";
     private static final String PREFERRED_NAMES = "우대사항|우대요건|우대조건|우대자격|가점사항";
-    private static final String DUTY_NAMES = "주요업무|담당업무|수행업무|직무내용|업무내용|하는일";
+    private static final String DUTY_NAMES = "주요업무|담당업무|수행업무|직무내용|직무수행내용|업무내용|하는일";
     private static final String TECH_STACK_NAMES = "기술스택|기술stack|tech(?:nology)?stack|사용기술|주요기술|기술환경|개발환경";
     private static final String ETC_NAMES =
             "혜택및복지|복지및혜택|혜택|복지|복리후생|채용전형|채용절차|전형절차|전형방법|전형일정|접수방법|지원방법"
-                    + "|제출서류|근무조건|근무환경|근무지|회사소개|기업소개|팀소개|유의사항|기타사항";
+                    + "|제출서류|근무조건|근무환경|근무지|회사소개|기업소개|팀소개|유의사항|기타사항|직업기초능력";
     private static final String JOINER = "(?:및|/|·|,|&|과|와)";
 
     // 공백을 없앤 제목 전체와 비교한다. 통합 제목은 필수·우대 이름을 모두 담고 있어 먼저 확인한다.
