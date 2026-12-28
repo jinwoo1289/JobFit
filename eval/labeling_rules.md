@@ -14,6 +14,7 @@
    - 같은 기술이 여러 곳에 나오면 필수를 우선한다.
    - "A 또는 B", "A, B 중 하나 이상"은 A와 B 모두 넣는다.
    - "어떤 스택이든 무관" 뒤에 붙은 예시 스택은 필수에서 제외한다.
+   - 제목에 "우대"만 명시된 섹션은 "~보유자", "~가능한 분"으로 끝나도 우대로 본다. 이 표현으로 필수를 가리는 것은 "자격 및 우대사항"처럼 합쳐진 제목일 때다.
 4. **이름은 정규형으로** 쓴다. Spring Framework는 Spring, Golang은 Go, Vue는 Vue.js, K8s는 Kubernetes, Git(Github), Github, Bitbucket은 Git, Copilot은 GitHub Copilot으로 적는다. AWS 하위 서비스(EC2, S3, RDS, CloudFront 등)는 AWS로 묶는다. 같은 제품을 가리키는 표기(Opensearch(ElasticSearch))는 하나만 넣는다. 사용자 프로필과 맞춰 볼 수 있는 단위보다 잘게 쪼개지 않는다. C/C++는 C와 C++로 나눈다.
 5. **개념어 처리**: RDBMS, 관계형 DB, RDB, 쿼리 작성은 SQL로 통합한다. "PostgreSQL 등 RDBMS"는 PostgreSQL과 SQL을 둘 다 넣는다. 나머지 개념어는 제외한다. 기준은 "사용자가 가졌는지 판정할 수 있는 구체적인 기술 하나로 바꿀 수 있는가"다. RDBMS는 SQL로 바꿀 수 있지만, NoSQL(MongoDB인지 Redis인지 정할 수 없음), REST API(거의 모든 백엔드 개발자에 해당해 구분 효과가 없음), LLM, AI Agent는 바꿀 수 없어서 제외한다.
 6. **평가 대상에서 빼는 공고**: 본문이 없는 공고와 더미 데이터는 정답 파일에서 뺀다. 국민은행 공고(id 10)가 여기에 해당한다.

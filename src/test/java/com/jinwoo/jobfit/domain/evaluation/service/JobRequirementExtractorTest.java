@@ -558,6 +558,64 @@ class JobRequirementExtractorTest {
         assertThat((List<String>) jobCategory.get("enum")).containsExactlyElementsOf(expectedJobCategoryValues);
     }
 
+    // LLM 응답에 RDBMS 흔적이 없어도 공고 원문을 보고 SQL을 넣어 저장한다. (문장은 지어낸 것)
+    @Test
+    void extract_rdbmsInRequiredSection_savesRequiredSql() {
+        JobRequirementExtractionRepository repository = neverCachedExtractionRepository();
+        JobRequirementExtractor extractor = extractorWith(emptySkillsResponse("\"BACKEND_DEVELOPMENT\""), repository);
+
+        JobRequirementExtraction extraction = extractor.extract(rdbmsJobPosting());
+
+        assertThat(extraction.requiredSkills()).containsExactly("SQL");
+        assertThat(savedEntity(repository).getRequiredSkills()).isEqualTo("SQL");
+    }
+
+    // 보정 이전에 저장된 현재 버전 캐시도 조회할 때 보정하고, LLM은 부르지 않는다.
+    @Test
+    void extract_cachedWithoutSql_correctsOnReadAndNeverCallsLlm() {
+        AtomicInteger llmCalls = new AtomicInteger();
+        JobRequirementExtractor extractor = failingExtractor(
+                cachedRepository(rdbmsJobPosting(), JobRequirementExtractor.EXTRACTION_PROMPT_VERSION), llmCalls);
+
+        JobRequirementExtraction extraction = extractor.extract(rdbmsJobPosting());
+
+        assertThat(extraction.requiredSkills()).containsExactly("Go", "SQL");
+        assertThat(llmCalls).hasValue(0);
+    }
+
+    // 재추출에 실패해 옛 버전 캐시를 쓸 때도 같은 보정을 적용한다.
+    @Test
+    void extract_reextractionFails_correctsStaleCache() {
+        JobRequirementExtractor extractor = failingExtractor(
+                cachedRepository(rdbmsJobPosting(), JobRequirementExtractor.EXTRACTION_PROMPT_VERSION - 1), new AtomicInteger());
+
+        assertThat(extractor.extract(rdbmsJobPosting()).requiredSkills()).containsExactly("Go", "SQL");
+    }
+
+    private JobRequirementExtractionRepository cachedRepository(JobPosting jobPosting, int promptVersion) {
+        JobRequirementExtractionRepository repository = Mockito.mock(JobRequirementExtractionRepository.class);
+        Mockito.when(repository.findByJobPostingId(Mockito.any())).thenReturn(Optional.of(
+                new JobRequirementExtractionEntity(jobPosting, new JobRequirementExtraction(List.of("Go"), List.of(),
+                        null, null, true, List.of(), List.of(), JobCategory.BACKEND_DEVELOPMENT), promptVersion)));
+        return repository;
+    }
+
+    private JobPosting rdbmsJobPosting() {
+        return new JobPosting(
+                JobSource.SARAMIN, "made-up-1", "지어낸회사", "백엔드 개발자", "https://example.com/1", "서울", "신입·경력",
+                "학력무관", "Go",
+                """
+                주요업무
+                도서 대여 서버 개발
+                자격요건
+                Go로 서버를 만들어 본 분
+                RDBMS를 다뤄 본 분
+                """,
+                CloseType.FIXED_DATE,
+                LocalDateTime.parse("2026-10-19T23:59:59")
+        );
+    }
+
     private String emptySkillsResponse(String jobCategoryJson) {
         return """
                 {"requiredSkills": [], "preferredSkills": [], "minYears": null, "maxYears": null, "newGraduateAllowed": true, "requiredCertificates": [], "preferredCertificates": [], "jobCategory": %s}
