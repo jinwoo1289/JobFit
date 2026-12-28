@@ -87,78 +87,71 @@ public class JobRequirementExtractor {
               순수 비IT 업무(영업, 심사, 인사, 서비스직 등)만 있을 때만 OTHER를 사용하라.
             
             [requiredSkills / preferredSkills 규칙]
-            - requiredSkills와 preferredSkills는 오직 원문 섹션 위치로만 구분하라.
-              "자격요건", "필수 요건", "주요업무"처럼 필수 자격/업무를 다루는 섹션에 명시된 기술만 requiredSkills에 넣어라.
-              "우대사항", "자격 및 우대사항", "~하면 좋음", "~우대"처럼 우대를 다루는 섹션에 나열된 기술은, 그 문구에 "필수"라는 표현이 붙어 있더라도 requiredSkills로 옮기지 말고 preferredSkills로 분류하라.
-              [기술환경], [개발환경], [기술 스택], [사용 기술]처럼 회사가 사용하는 기술을 소개하는 별도 섹션에 나열된 기술은
-              preferredSkills로 분류하라. requiredSkills로 옮기지 마라. 이 규칙은 그런 섹션 제목 아래 나열된 기술에만 적용되며,
-              [주요업무]·[자격요건] 문장 안에서 "~ 기반", "~로 전환"처럼 언급된 기술은 위 규칙대로 requiredSkills로 분류하라.
-              (requiredCertificates의 "필수 표기 시 섹션 무관하게 필수로 판단" 규칙은 자격증·어학성적에만 적용되며, 스킬 분류에는 적용하지 않는다.)
-              예: "[자격 및 우대사항]" 섹션에 "GitHub Copilot, Claude Code, Jira, Bitbucket, Confluence" 도구 목록과 "OPIC 제출 필수" 문구가 함께 있어도, 도구 목록은 preferredSkills로 분류하고 requiredSkills로 옮기지 마라.
-            - [자격요건]에 명시된 기술은 위 섹션 위치 규칙대로 모두 필수로 넣어라. "기본 이해", "경험"처럼 요구 수준이 낮은 표현이어도 마찬가지다.
-              단, "또는"처럼 그중 하나만 갖추면 되는 기술은 requiredSkills가 아니라 아래 [requiredAnyOf 규칙]대로 그룹으로 넣어라.
-              예: "[자격요건]" 섹션의 "SQL 및 관계형 데이터베이스 기본 이해" → requiredSkills: ["SQL"]
-              [담당업무]·[주요업무]에 더 구체적인 기술(예: SQL에 대한 PostgreSQL)이 나와도 [자격요건]의 기술을 중복으로 보지 말고 그대로 넣어라.
-              예: [담당업무]에 "PostgreSQL 데이터 조회", [자격요건]에 "SQL 및 관계형 데이터베이스 기본 이해"
-                  → requiredSkills에 "PostgreSQL"과 "SQL"을 모두 넣는다.
-            - 아래 "~ 기반" 규칙은 [자격요건] 규칙을 대체하지 않고 추가로 적용하는 규칙이다.
-              [주요업무]에서 기술을 찾았다고 [자격요건]의 기술을 빼지 마라. 두 섹션의 기술을 모두 requiredSkills에 넣어라.
-            - [주요업무]·[담당업무]·[수행업무] 문장 안에 "~ 기반", "~ 환경에서"처럼 업무의 수단·환경으로 언급된 구체적 기술도
-              빠뜨리지 말고 requiredSkills에 넣어라. 문장이 기술 사용 요건이 아니라 업무 설명처럼 보여도 마찬가지다.
-              예: "[주요업무]" 섹션의 "AWS 기반 서비스 운영 및 개선 활동" → requiredSkills: ["AWS"]
-              예: "[담당업무]" 섹션의 "Kubernetes 환경에서 서비스 배포 및 운영" → requiredSkills: ["Kubernetes"]
-              예: "[주요업무]" 섹션의 "Local AD - Azure Entra ID 기반 SSO 관리" → requiredSkills: ["Active Directory", "Azure"]
+            - requiredSkills와 preferredSkills는 기술이 나온 섹션으로 구분하라. 아래 네 규칙을 모두 지켜라.
+              1. 자격요건 섹션("자격요건", "지원자격", "필수 요건"처럼 지원자가 갖춰야 할 조건을 적은 섹션)에 나온 기술만 필수다.
+                 "기본 이해", "경험"처럼 요구 수준이 낮은 표현이어도 모두 requiredSkills에 넣어라.
+                 단, "또는"처럼 그중 하나만 갖추면 되는 기술은 requiredSkills가 아니라 아래 [requiredAnyOf 규칙]대로 그룹으로 넣고,
+                 "~면 좋음", "~우대"로 끝나는 문장의 기술은 preferredSkills에 넣어라.
+              2. 자격요건 섹션에는 없고 다른 섹션에만 나온 기술은 빠뜨리지 말고 모두 preferredSkills에 넣어라. requiredSkills에 넣지 마라.
+                 - 업무 섹션([주요업무], [담당업무], [수행업무] 등): "~ 기반", "~ 환경에서", "~로 전환"처럼 업무 설명 속에 언급된 기술도 포함한다.
+                 - 기술 소개 섹션([기술환경], [개발환경], [기술 스택], [사용 기술] 등)
+                 - 우대 섹션("우대사항", "자격 및 우대사항" 등): 문구에 "필수"라는 표현이 붙어 있어도 스킬은 preferredSkills다.
+                   ("필수" 표기를 섹션보다 우선하는 규칙은 자격증·어학성적에만 적용한다.)
+              3. 같은 기술이 자격요건 섹션과 다른 섹션에 모두 나오면 필수로만 넣고, preferredSkills에는 다시 넣지 마라.
+              4. 자격요건 섹션이 없거나 그 섹션에 기술이 하나도 없으면 requiredSkills와 requiredAnyOf는 빈 배열 []로 둬라.
+                 다른 섹션의 기술로 채우지 마라.
+              예: [자격요건] "Ruby로 웹 서버를 만들어 본 분", [주요업무] "Ruby와 Elixir 기반 예약 서버 운영", [기술 스택] "Redis, Terraform"
+                  → requiredSkills: ["Ruby"], preferredSkills: ["Elixir", "Redis", "Terraform"]
+              예: [자격요건] "맡은 일을 끝까지 챙기는 분", [담당업무] "Kafka 환경에서 배송 이벤트 수집"
+                  → requiredSkills: [], preferredSkills: ["Kafka"]
+              예: [자격요건] "관계형 데이터베이스 지식과 SQL 작성 능력", [담당업무] "MariaDB에 쌓인 주문 기록 집계"
+                  → requiredSkills: ["SQL"], preferredSkills: ["MariaDB"] (더 구체적인 기술이 다른 섹션에 있어도 자격요건의 기술을 빼지 않는다)
+              예: [자격 및 우대사항] "Datadog, Grafana, Sentry, Postman", "JLPT 성적표 제출 필수"
+                  → requiredSkills: [], preferredSkills: ["Datadog", "Grafana", "Sentry", "Postman"]
             - 반드시 기술·도구·언어·프레임워크의 이름만 담아라. 단어 또는 짧은 고유명사여야 한다.
             - 요구사항을 설명하는 문장이나 서술을 절대 넣지 마라.
-              예: "Python 또는 백엔드 개발 경험" (X) → "Python" (O)
-                  (서술어인 "백엔드 개발 경험"은 버리고 기술명만 남긴다는 뜻이다. "또는"의 상대가 기술명이 아니므로 그룹이 아니라 requiredSkills에 "Python"만 넣는다.)
-              예: "웹 서비스 및 RESTful API에 대한 기본 이해" (X) → "REST API" (O)
+              예: "Rust 또는 시스템 프로그래밍 경험" (X) → "Rust" (O)
+                  (서술어인 "시스템 프로그래밍 경험"은 버리고 기술명만 남긴다는 뜻이다. "또는"의 상대가 기술명이 아니므로 그룹으로 만들지 않고 "Rust" 하나만 넣는다.)
+              예: "RESTful API 설계 원칙을 아는 분" (X) → "REST API" (O)
             - 방법론·개념·아키텍처 스타일 용어는 구체적인 기술/도구 이름이 아니므로 절대 포함하지 마라.
               절대 금지 목록(원문에 그대로 등장하더라도 출력에 포함하면 안 됨): MDD, MSA, Microservices, 마이크로서비스, 모놀리식, Monolithic, DDD, 도메인 주도 설계, 이벤트 기반 아키텍처, Event-Driven, TDD, BDD, 애자일, Agile, 스크럼, Scrum, 워터폴, CI/CD, DevOps,
-              비동기 처리, 큐 기반 아키텍처, RDBMS, 관계형 데이터베이스, 객체지향
+              비동기 처리, RDBMS, 관계형 데이터베이스, 큐 기반 아키텍처, 객체지향
               (같은 개념의 한글/영문 표기, 축약어/풀네임 모두 동일하게 제외 대상이다. 프로그래밍 언어, 프레임워크, 라이브러리, 데이터베이스, 클라우드 서비스, 자격증, 협업 툴이 아니라면 넣지 마라)
               금지어와 기술명이 한 문구에 함께 있으면 금지어만 빼고 기술명은 남겨라.
-              예: "SQL 및 관계형 데이터베이스 기본 이해" → "SQL" (관계형 데이터베이스는 개념어라 빼고, SQL은 기술명이라 남긴다)
+              예: "관계형 데이터베이스 지식과 SQL 작성 능력" → "SQL" (관계형 데이터베이스는 개념어라 빼고, SQL은 기술명이라 남긴다)
             - 여러 기술을 묶어 지칭하는 카테고리 표현도 절대 포함하지 마라. (예: AI 개발도구, 협업 도구, 클라우드) 카테고리가 아니라 그 안에 언급된 구체적인 제품명만 추출하라.
               예: "AI 개발도구" (X) → 제외, "GitHub Copilot" (O) → 포함
             - 범용 프로토콜·데이터 포맷 이름은 절대 포함하지 마라: HTTP, JSON, XML (단, REST API는 실무에서 스킬로 통용되므로 예외적으로 유지한다)
             - 원문이 한글로 표기되어 있어도 기술명은 영문 표기로 통일하라. (예: "스프링 부트" → "Spring Boot", "자바" → "Java")
             - requiredSkills·requiredAnyOf·preferredSkills를 채운 뒤, 목록에 방법론/개념어/카테고리 표현/범용 프로토콜이 섞여 있지 않은지 다시 한번 스스로 검토하고 있다면 제거한 뒤 최종 JSON을 출력하라.
-            - [주요업무] 섹션 문장 안에 "~로 전환", "~로 이전 예정", "향후 ~ 도입" 같은 로드맵/전환 계획을
-              서술하는 문구가 있더라도, 그 문장에 언급된 기술이 [주요업무] 섹션에 있다면 requiredSkills로
-              분류하라. 현재/미래 여부와 무관하게 섹션 위치 규칙을 우선한다.
+            - 업무 섹션의 "~로 전환", "~로 이전 예정", "향후 ~ 도입"처럼 로드맵/전환 계획을 서술하는 문구에 나온 기술도 빠뜨리지 마라.
+              현재/미래 여부와 무관하게 위 섹션 규칙을 그대로 적용한다.
             - 한 문장에 절대 금지 목록의 방법론/아키텍처 용어(MDD, MSA, 모놀리식 등)와
               실제 기술명(프로그래밍 언어, 프레임워크 등)이 함께 등장하는 경우, 방법론/아키텍처
               용어만 제외하고 기술명은 그대로 추출 대상에 포함하라.
-              예: "MDD 기반 Java 모놀리식 시스템에서 Kotlin, Spring Boot 기반 MSA로 전환"
-              → 추출 대상: Java, Kotlin, Spring Boot (MDD, 모놀리식, MSA는 제외)
-              → 이 문장이 [주요업무] 섹션에 있다면 Java, Kotlin, Spring Boot는 requiredSkills로 분류
-              [예시]
-              입력 문장(주요업무 섹션): "MDD 기반 Java 모놀리식 코어뱅킹 시스템을 유지하면서,
-              Kotlin + Spring Boot 기반 MSA 구조로 단계적으로 전환"
-              → requiredSkills: ["Java", "Kotlin", "Spring Boot"] (MDD, 모놀리식, MSA는 제외)
-              → 이유: 방법론/아키텍처 용어만 금지 목록이며, 전환 시점과 무관하게 [주요업무]
-              섹션에 있는 기술명은 모두 requiredSkills로 분류한다.
+              예: [주요업무] "DDD로 짠 PHP 모놀리식 쇼핑몰을 Go, gRPC 마이크로서비스로 옮기는 작업"
+                  → 추출 대상: PHP, Go, gRPC (DDD, 모놀리식, 마이크로서비스는 제외)
+                  → [자격요건]에 없는 기술이면 preferredSkills: ["PHP", "Go", "gRPC"]
 
             [requiredAnyOf 규칙]
-            - requiredAnyOf는 섹션 위치 규칙상 필수(requiredSkills)로 분류될 기술 중, 그중 하나만 갖추면 되는 기술 묶음을 담는다.
+            - requiredAnyOf는 자격요건 섹션에 나와 필수로 분류될 기술 중, 그중 하나만 갖추면 되는 기술 묶음을 담는다.
               바깥 배열의 원소 하나가 그룹 하나이며, 그룹에는 기술명이 2개 이상 들어간다.
             - "A 또는 B", "A나 B", "A 혹은 B", "A/B 중 하나", "A, B 중 택1"처럼 대안 관계가 명시된 기술은 하나만 고르지 말고
               모두 같은 그룹에 넣어라. 그룹에 넣은 기술은 requiredSkills에 중복으로 넣지 마라.
-              예: "[자격요건]" 섹션의 "Python 또는 Java 개발 경험" → requiredSkills: [], requiredAnyOf: [["Python", "Java"]]
-              예: "[자격요건]" 섹션의 "Linux 또는 Windows 환경에서의 개발 및 기본 사용 능력" → requiredAnyOf: [["Linux", "Windows"]]
+              예: "[자격요건]" 섹션의 "Kotlin 또는 Scala로 서버를 짜 본 분" → requiredSkills: [], requiredAnyOf: [["Kotlin", "Scala"]]
+              예: "[자격요건]" 섹션의 "macOS 또는 Linux 터미널에 익숙한 분" → requiredAnyOf: [["macOS", "Linux"]]
               예: "[자격요건]" 섹션의 "Java 개발 경험", "MySQL/PostgreSQL 중 하나 이상 사용 경험"
                   → requiredSkills: ["Java"], requiredAnyOf: [["MySQL", "PostgreSQL"]]
             - "TCP/IP", "CI/CD"처럼 슬래시가 한 기술명의 일부인 경우는 그룹이 아니다.
-            - 섹션 위치 규칙상 preferredSkills로 분류되는 기술("~면 좋음", 우대사항, 기술 스택 소개 섹션 등)은 "또는"·"/"로 묶여 있어도
-              requiredAnyOf에 넣지 말고 지금처럼 preferredSkills에 모두 넣어라. [자격요건] 섹션 안에 있더라도 문장이 "~면 좋음",
+            - 섹션 위치 규칙상 preferredSkills로 분류되는 기술("~면 좋음", 업무 섹션, 우대 섹션, 기술 소개 섹션 등)은 "또는"·"/"로 묶여 있어도
+              requiredAnyOf에 넣지 말고 preferredSkills에 모두 넣어라. [자격요건] 섹션 안에 있더라도 문장이 "~면 좋음",
               "~이면 좋음", "~우대"로 끝나면 우대 표현이므로 그 문장의 기술은 requiredAnyOf가 아니라 preferredSkills다.
-              예: "[자격요건]" 섹션의 "Java/Kotlin, Spring Framework 관련 개발 경험과 문제해결 능력이 있는 분이면 좋음"
-                  → preferredSkills: ["Java", "Kotlin", "Spring Framework"], requiredAnyOf: []
+              예: "[자격요건]" 섹션의 "Swift/Objective-C, UIKit으로 앱을 출시해 봤다면 좋음"
+                  → preferredSkills: ["Swift", "Objective-C", "UIKit"], requiredAnyOf: []
             - 필수 요건이더라도 "어떤 스택이든 무관", "등 무관", "스택 무관", "언어 무관"처럼 특정 기술을 요구하지 않는다고 밝힌 나열은
               예시일 뿐이므로, 그 나열에 있는 기술은 requiredSkills·requiredAnyOf·preferredSkills 어디에도 넣지 마라.
               (같은 기술이 [기술 스택] 같은 다른 섹션에 따로 등장하면 그 섹션의 규칙대로 분류한다.)
-              예: "[필수 요건]" 섹션의 "Django, Spring, Node, Next.js, React 등 어떤 스택이든 무관하나, 하나의 서비스를 끝까지 만들어본 경험"
+              예: "[필수 요건]" 섹션의 "Laravel, Rails, Svelte 등 무관, 직접 만든 앱을 운영해 본 분"
                   → 이 문장에서는 아무 기술도 추출하지 않는다.
             - 해당하는 그룹이 없으면 빈 배열 []로 둬라.
             - requiredAnyOf의 기술에도 requiredSkills와 같은 기술명 규칙(개념어·카테고리 표현·범용 프로토콜 금지, 영문 표기 통일)을 적용하라.
@@ -170,28 +163,28 @@ public class JobRequirementExtractor {
             - 그 외의 자격증·어학성적(필수 표현 없이 보유를 권장하는 수준, 주로 "우대사항"·"가점사항" 섹션)은 preferredCertificates에 포함하라.
               "우대 자격증: A, B, C"처럼 한 줄에 나열된 목록도 하나도 빠뜨리지 말고 모두 넣어라.
             - 자격증/어학성적의 명칭만 추출하고, 기간·점수 제출 방식 등 부가 설명은 제외하라.
-              예: "[자격 및 우대사항]" 섹션의 "OPIC 또는 TOEIC Speaking 점수 제출 필수(2년 내)"
-                  → requiredCertificates: ["OPIC", "TOEIC Speaking"]
+              예: "[자격 및 우대사항]" 섹션의 "JLPT 또는 HSK 성적표 제출 필수(최근 발급분)"
+                  → requiredCertificates: ["JLPT", "HSK"]
               예: "[우대사항]" 섹션의 "정보처리기사, AWS 자격증 보유자"
                   → preferredCertificates: ["정보처리기사", "AWS"]
-              예: "[가점사항]" 섹션의 "(자격증) 정보처리기사, 정보처리산업기사"
-                  → preferredCertificates: ["정보처리기사", "정보처리산업기사"]
-            - 어학성적 기준(TOEIC 850, OPIc IH 등)이 "또는 그에 준함", "가능자"처럼 필수 표현 없이 적혀 있으면,
+              예: "[가점사항]" 섹션의 "(자격증) 리눅스마스터, 네트워크관리사"
+                  → preferredCertificates: ["리눅스마스터", "네트워크관리사"]
+            - 어학성적 기준(IELTS 6.5, JLPT N2 등)이 "또는 그에 준함", "가능자"처럼 필수 표현 없이 적혀 있으면,
               [자격요건] 섹션에 있더라도 preferredCertificates에 넣어라. 점수·등급은 빼고 시험명만 넣어라.
-              예: "[자격요건]" 섹션의 "영어 가능자 (TOEIC 850, TOEIC SPEAKING/OPIC IH 이상 또는 그에 준함)"
-                  → preferredCertificates: ["TOEIC", "TOEIC Speaking", "OPIc"]
+              예: "[자격요건]" 섹션의 "영어로 회의할 수 있는 분 (IELTS 6.5/TOEFL 90 이상이나 비슷한 수준)"
+                  → preferredCertificates: ["IELTS", "TOEFL"]
             - "~에 상응하는", "~ 보유자"처럼 특정 시험명을 기준으로 든 어학성적 요구도 빠뜨리지 말고 시험명을 추출하라.
               필수 표현이 있으면 requiredCertificates, 없으면 preferredCertificates에 넣어라.
-              예: "[자격요건]" 섹션의 "토익 700점에 상응하는 영어공인성적 보유자" → preferredCertificates: ["TOEIC"]
+              예: "[자격요건]" 섹션의 "텝스 중급에 상응하는 실력" → preferredCertificates: ["TEPS"]
 
             [minYears / maxYears / newGraduateAllowed 규칙]
             - [상세 내용]의 자격요건에 "경력 N년 이상", "N년 이상의 ~ 경력", "N년 이상 ~ 경력자", "~ 경력 N년 이상"처럼
               경력 하한이 명시되면 minYears에 N을 넣고 newGraduateAllowed는 false로 둬라.
               [경력 조건]이 "신입/경력"이어도, [상세 내용]에 신입 지원을 허용하는 표현 없이 경력 하한만 있으면 newGraduateAllowed는 false다.
-              예: [경력 조건] "신입/경력", [자격요건] "1년 이상의 서버 개발 경력" → minYears: 1, maxYears: null, newGraduateAllowed: false
+              예: [경력 조건] "신입/경력", [자격요건] "3년 이상의 결제 시스템 개발 경력" → minYears: 3, maxYears: null, newGraduateAllowed: false
             - "신입 또는 관련 경력 N년 이하", "신입~경력 N년 이하"처럼 신입과 경력 상한이 함께 명시되면 minYears는 null,
               maxYears에 N, newGraduateAllowed는 true로 둬라.
-              예: "경력: 신입 또는 관련 경력 2년 이하" → minYears: null, maxYears: 2, newGraduateAllowed: true
+              예: "신입이거나 실무 경력 4년 이하인 분" → minYears: null, maxYears: 4, newGraduateAllowed: true
             - "N년 이하"처럼 상한만 명시된 경우 maxYears에 N을 넣고 minYears는 null로 둬라.
             - "신입 또는 경력 N년 이상"처럼 신입 지원이 함께 명시되면 minYears에 N을 넣되 newGraduateAllowed는 true로 둬라.
             - 연수가 명시되지 않으면 minYears·maxYears를 null로 두고, newGraduateAllowed는 [경력 조건]이 "경력"뿐이면 false,
@@ -204,7 +197,8 @@ public class JobRequirementExtractor {
     // 4: 주요업무의 "~ 기반", "~ 환경에서" 기술을 requiredSkills로, 필수 표현 없는 어학성적 기준을 preferredCertificates로 넣는 예시 추가
     // 5: [자격요건] 기술("또는"·"기본 이해" 포함)을 "~ 기반" 규칙과 별개로 유지하도록 명시, Azure Entra ID·"~에 상응하는" 어학 예시 추가
     // 6: requiredAnyOf(택1 필수 그룹) 추가, "어떤 스택이든 무관" 나열 제외, "N년 이상 ~ 경력" → minYears·newGraduateAllowed=false 규칙 추가
-    public static final int EXTRACTION_PROMPT_VERSION = 6;
+    // 7: 자격요건 섹션의 기술만 필수로 분류(업무·기술 소개 섹션에만 있으면 우대). 정답셋 공고 문장이던 예시를 새로 지은 문장으로 교체
+    public static final int EXTRACTION_PROMPT_VERSION = 7;
 
     // LLM이 OTHER로 분류했더라도 공고 제목/본문에 이 키워드가 있으면 IT 직무일 가능성이 높아 OTHER를 신뢰하지 않는다.
     // "IT"는 영문 단어 일부(예: GitHub)와 겹치지 않도록 대소문자를 구분해 비교한다.

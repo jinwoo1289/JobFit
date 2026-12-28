@@ -218,6 +218,9 @@ class ModelComparisonRunner {
         result.put("jobPostingId", task.jobPostingId());
         result.put("attempt", attempt);
         result.put("runAt", OffsetDateTime.now(clock).toString());
+        if (mode.equals("extraction")) {
+            result.put("promptVersion", JobRequirementExtractor.EXTRACTION_PROMPT_VERSION);
+        }
         result.put("parameters", task.condition().parameters());
 
         ModelComparisonClient.Call before = client.lastCall();

@@ -34,12 +34,12 @@ AI 초안 — 검토: 완료(2026-12-22, 단계 표까지. 상세는 단계별 �
 - 완료 기준: 기준선 숫자가 `docs/journal`에 기록됨
 
 ### 검증 강화 — 비동기 1단계 전
-- ① 추출 회귀 테스트: 저장된 raw(`eval/predictions/v0.1.json`)에 현재 후처리를 적용해 정답셋으로 채점, 기준(`eval/regression-baseline.json`)보다 떨어지면 `./gradlew test` 실패. LLM 호출 0회 (브랜치 `test/extraction-regression`)
+- ① 추출 회귀 테스트: 저장된 raw(`eval/predictions/v0.1.json`)에 현재 후처리를 적용해 정답셋으로 채점, 기준(`eval/regression-baseline.json`)보다 떨어지면 `./gradlew test` 실패. LLM 호출 0회 (브랜치 `test/extraction-regression`). 2026-12-27 모델 교체 PR에서 기준 raw를 `eval/model-comparison/predictions/luna-none-v7-r2.json`으로 바꿈
 - ② 판정 불변식 테스트: 아직 범위·불변식 목록 미정 (착수 시 정할 것)
 
 ### 모델 교체 + 기준선 재측정 — 비동기 1단계 전
 - 이유: `gpt-4o`와 `gpt-4o-mini`의 API가 2027-01-14에 종료됨 ([OpenAI deprecations](https://developers.openai.com/api/docs/deprecations), 2026-12-27 확인). **종료일 전에 배포까지 끝내야 함**
-- 새 모델은 미정 (착수 시 정할 것. OpenAI 권장 대체 모델은 `gpt-6-luna`)
+- 새 모델: `gpt-6-luna`(추론 없음) + 추출 프롬프트 v7. 비교 결과는 `eval/model-comparison/README.md`, 결정과 되돌리기 절차는 `docs/decisions/2026-12-27-llm-model-replacement.md`
 - 새 모델로 정답셋 추출 정확도를 다시 채점해 `gpt-4o` 결과와 비교
 - 기준선을 2026-12-27과 같은 시나리오(A~D, 공고 등록)로 다시 측정
 - 완료 기준: 새 모델의 정확도·기준선 숫자가 기록되고, 배포된 서비스가 새 모델을 씀

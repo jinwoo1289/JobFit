@@ -21,6 +21,7 @@ public class OpenAiStubServer implements AutoCloseable {
     private final HttpServer server;
     private final ExecutorService executor;
     private final AtomicInteger requestCount = new AtomicInteger();
+    private volatile String lastRequestBody;
 
     private OpenAiStubServer(Duration responseDelay, String responseJson) {
         try {
@@ -32,6 +33,7 @@ public class OpenAiStubServer implements AutoCloseable {
         server.setExecutor(executor);
         server.createContext("/", exchange -> {
             requestCount.incrementAndGet();
+            lastRequestBody = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             try {
                 Thread.sleep(responseDelay.toMillis());
             } catch (InterruptedException e) {
@@ -65,6 +67,10 @@ public class OpenAiStubServer implements AutoCloseable {
 
     public int requestCount() {
         return requestCount.get();
+    }
+
+    public String lastRequestBody() {
+        return lastRequestBody;
     }
 
     @Override

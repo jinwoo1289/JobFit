@@ -77,8 +77,9 @@ public class EvaluationReasoningGenerator {
             - [시스템이 판정한 필수 기술 불일치 목록]이 비어 있으면 gapPoints는 반드시 빈 배열로 출력하라.
             """;
 
-    // SYSTEM_PROMPT를 바꾸면 올린다. 캐시된 checkPoints의 버전과 다르면 다시 생성한다.
-    static final int REASONING_PROMPT_VERSION = 1;
+    // SYSTEM_PROMPT나 모델을 바꾸면 올린다. 캐시된 checkPoints의 버전과 다르면 다시 생성한다.
+    // 2: 프롬프트는 그대로, 모델만 gpt-4o → gpt-6-luna
+    static final int REASONING_PROMPT_VERSION = 2;
 
     private static final int MAX_CACHED_CHECK_POINTS_JSON_LENGTH = 4000;
 

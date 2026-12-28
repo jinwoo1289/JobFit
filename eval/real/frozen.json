@@ -1,0 +1,8 @@
+{
+  "frozenAt": "2026-12-28T14:01:29+09:00",
+  "sha256": {
+    "real_ground_truth.json": "ca7b247f7accc9162959c16987f1ad2fdbb4d01512d574cadff40fe7eeeccbea",
+    "name_mapping.json": "d3815a4e1b706b60f4202fd7341e52d99dd46c415fdad753bf513a95af2c3774",
+    "vocab.json": "ec3b021f4667ef98a4970817989417345618a0bb6ba2da01cd3ccd9a73f19ead"
+  }
+}
