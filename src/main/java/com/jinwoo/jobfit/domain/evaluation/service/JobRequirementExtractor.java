@@ -274,7 +274,25 @@ public class JobRequirementExtractor {
             "Graph DB",
             "Machine Learning",
             "Backend Development",
-            "Fullstack Development"
+            "Fullstack Development",
+            // eval/labeling_rules.md 규칙 1이 기술에서 빼는 업무 도메인, 협업 도구, 개념어.
+            // Windows, Web, V8, APM은 공고에 따라 뜻이 달라 넣지 않았다.
+            "ERP",
+            "MTS",
+            "HTS",
+            "그룹웨어",
+            "Slack",
+            "Notion",
+            "Confluence",
+            "VectorDB",
+            "Vector DB",
+            "ETL",
+            "Cloud Native",
+            "Cloud-Native",
+            "Public Cloud",
+            "WebSocket",
+            "TCP/IP",
+            "WAS"
     ).map(JobRequirementExtractor::normalizeForBlocklist).collect(Collectors.toUnmodifiableSet());
 
     private final LlmClient llmClient;

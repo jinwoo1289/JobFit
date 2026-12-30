@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -556,6 +557,36 @@ class JobRequirementExtractorTest {
         expectedJobCategoryValues.add(null);
         assertThat((List<String>) jobCategory.get("type")).containsExactly("string", "null");
         assertThat((List<String>) jobCategory.get("enum")).containsExactlyElementsOf(expectedJobCategoryValues);
+    }
+
+    // 라벨링 규칙 1이 기술에서 빼는 업무 도메인·협업 도구·개념어. 이름 전체가 같을 때만 거르므로 "Spring Cloud", "Oracle ERP"는 남는다.
+    @Test
+    void postProcess_removesTermsExcludedByLabelingRules() {
+        List<String> excluded = List.of("ERP", "MTS", "HTS", "그룹웨어", "Slack", "Notion", "Confluence", "VectorDB", "Vector DB",
+                "ETL", "Cloud Native", "Cloud-Native", "Public Cloud", "WebSocket", "TCP/IP", "WAS", "slack", " erp ");
+        List<String> kept = List.of("MSA", "Windows", "Web", "V8", "APM", "Spring Cloud", "Oracle ERP", "Spring WebSocket", "AWS");
+        List<String> all = Stream.concat(excluded.stream(), kept.stream()).toList();
+        JobRequirementExtractor extractor = failingExtractor(neverCachedExtractionRepository(), new AtomicInteger());
+
+        JobRequirementExtraction required = extractor.postProcess(rdbmsJobPosting(), new JobRequirementExtraction(
+                all, List.of("SQL"), null, null, true, List.of(), List.of(), null));
+        JobRequirementExtraction preferred = extractor.postProcess(rdbmsJobPosting(), new JobRequirementExtraction(
+                List.of("SQL"), all, null, null, true, List.of(), List.of(), null));
+
+        assertThat(required.requiredSkills()).containsAll(kept).doesNotContainAnyElementsOf(excluded);
+        assertThat(preferred.preferredSkills()).containsExactlyElementsOf(kept);
+    }
+
+    // 알려진 한계: 택1에서 하나가 걸러져 하나만 남으면 그 기술이 단독 필수가 된다.
+    @Test
+    void postProcess_choiceWithExcludedTerm_remainingSkillBecomesRequired() {
+        JobRequirementExtractor extractor = failingExtractor(neverCachedExtractionRepository(), new AtomicInteger());
+
+        JobRequirementExtraction extraction = extractor.postProcess(rdbmsJobPosting(), new JobRequirementExtraction(
+                List.of("SQL"), List.of(List.of("ERP", "Java")), List.of(), null, null, true, List.of(), List.of(), null));
+
+        assertThat(extraction.requiredSkills()).containsExactlyInAnyOrder("SQL", "Java");
+        assertThat(extraction.requiredAnyOf()).isEmpty();
     }
 
     // LLM 응답에 RDBMS 흔적이 없어도 공고 원문을 보고 SQL을 넣어 저장한다. (문장은 지어낸 것)
