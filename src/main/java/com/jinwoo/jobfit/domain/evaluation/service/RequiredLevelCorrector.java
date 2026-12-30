@@ -259,7 +259,7 @@ class RequiredLevelCorrector {
         boolean ambiguous = OR_WORD.matcher(text).find() && gaps(sentence, names).anyMatch(gap -> AND_WORD.matcher(gap).find());
         boolean allExtracted = names.stream().allMatch(name -> name.skill() != null);
         if (allExtracted && choice.size() == 1) {
-            evidence.alone().addAll(choice); // "ECS 또는 EKS"는 어느 쪽이든 AWS다.
+            evidence.alone().addAll(choice); // "ECS 또는 EKS"는 어느 쪽이든 AWS다. 묶이는 범위가 모호해도 결과가 같아 ambiguous보다 먼저 본다.
             return;
         }
         if (ambiguous || !allExtracted) {

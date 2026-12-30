@@ -8,7 +8,7 @@ import com.jinwoo.jobfit.domain.evaluation.vo.JobRequirementExtraction;
 
 /**
  * EC2, S3 같은 AWS 하위 서비스를 AWS 하나로 합친다. 프로필에는 보통 "AWS"로 적어 하위 서비스 이름과는 일치하지 않기 때문이다.
- * - Lambda, Glue처럼 다른 뜻도 있는 이름은 "AWS"·"Amazon"이 붙었을 때만 합친다.
+ * - Lambda, Glue, SNS(소셜 미디어)처럼 다른 뜻도 있는 이름은 "AWS"·"Amazon"이 붙었을 때만 합친다.
  * - OpenSearch, DynamoDB, Aurora, Redshift는 따로 보유할 수 있는 제품이라 합치지 않는다.
  * - 목록마다 AWS는 하나만 남기고, 필수(택1 포함)에 있으면 우대에서는 뺀다.
  */
@@ -17,9 +17,9 @@ class AwsServiceMerger {
     static final String AWS = "AWS";
 
     private static final String SERVICES =
-            "EC2|S3|RDS|ECS|EKS|SQS|SNS|Kinesis|ElastiCache|CloudFront|MWAA|MediaConvert|Cognito|CloudWatch|Fargate"
+            "EC2|S3|RDS|ECS|EKS|SQS|Kinesis|ElastiCache|CloudFront|MWAA|MediaConvert|Cognito|CloudWatch|Fargate"
                     + "|(?:Elastic\\s+)?Beanstalk";
-    private static final String AMBIGUOUS_SERVICES = "Lambda|Glue|Athena|Batch|Step\\s+Functions";
+    private static final String AMBIGUOUS_SERVICES = "Lambda|Glue|Athena|Batch|Step\\s+Functions|SNS";
     private static final String NAME = "(?:(?:AWS|Amazon)[\\s-]+)?(?:" + SERVICES + ")"
             + "|(?:AWS|Amazon)[\\s-]+(?:" + AMBIGUOUS_SERVICES + ")"
             + "|Amazon\\s+Web\\s+Services|AWS";

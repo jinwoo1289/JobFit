@@ -16,10 +16,10 @@ class AwsServiceMergerTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "EC2", "S3", "RDS", "ECS", "EKS", "SQS", "SNS", "Kinesis", "ElastiCache", "CloudFront", "MWAA", "MediaConvert",
+            "EC2", "S3", "RDS", "ECS", "EKS", "SQS", "Kinesis", "ElastiCache", "CloudFront", "MWAA", "MediaConvert",
             "Cognito", "CloudWatch", "Fargate", "Elastic Beanstalk", "Beanstalk",
             "ec2", " S3 ", "AWS EC2", "Amazon SQS", "amazon rds", "AWS-S3", "Amazon Web Services", "aws",
-            "AWS Lambda", "AWS Glue", "Amazon Athena", "AWS Batch", "AWS Step Functions"
+            "AWS Lambda", "AWS Glue", "Amazon Athena", "AWS Batch", "AWS Step Functions", "AWS SNS", "Amazon SNS"
     })
     void merge_awsService_becomesAws(String skill) {
         assertMerged(extraction(List.of(), List.of(), List.of("Java", skill)),
@@ -29,7 +29,7 @@ class AwsServiceMergerTest {
     @ParameterizedTest
     @ValueSource(strings = {
             // 다른 뜻도 있는 이름은 "AWS"·"Amazon"이 붙었을 때만 합친다.
-            "Lambda", "Glue", "Athena", "Batch", "Step Functions",
+            "Lambda", "Glue", "Athena", "Batch", "Step Functions", "SNS", "SNS 운영",
             // 따로 보유할 수 있는 제품
             "OpenSearch", "Amazon OpenSearch", "DynamoDB", "Aurora", "Amazon Redshift",
             "Spring Batch", "S3Proxy", "Amazon Linux", "MinIO S3", "AWS 자격증"

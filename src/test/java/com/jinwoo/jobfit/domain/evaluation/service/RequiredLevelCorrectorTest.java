@@ -130,7 +130,7 @@ class RequiredLevelCorrectorTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Lambda 표현식 이해", "Amazon Linux 운영", "EC2 운영 경험 우대", "EC2/GCE 운영"})
+    @ValueSource(strings = {"Lambda 표현식 이해", "SNS 운영 경험", "Amazon Linux 운영", "EC2 운영 경험 우대", "EC2/GCE 운영"})
     void correct_notAwsRequirement_staysPreferred(String sentence) {
         assertUnchanged("자격요건\n" + sentence, "AWS");
     }
