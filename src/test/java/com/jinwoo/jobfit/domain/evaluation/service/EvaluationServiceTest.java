@@ -169,7 +169,8 @@ class EvaluationServiceTest {
                         "React,Java,Spring Boot,Generative AI,AI Coding Assistant,Jira,Bitbucket,Confluence",
                         "[업무 내용]\n- 사내 업무 시스템 기능 개발\n\n[자격 및 우대사항]\n- 웹 프론트엔드·백엔드 기초 지식\n- 신입 또는 경력 2년 이하",
                         "2026-09-04T23:59:59"
-                ), EvaluationVerdict.FIT, 25.0, 25.0, 25.0),
+                        // 협업 도구 "Confluence"는 블록리스트로 걸러져 분모가 8→7로 줄어든다.
+                ), EvaluationVerdict.FIT, 200.0 / 7, 200.0 / 7, 200.0 / 7),
                 Arguments.of("링크알파코리아", jobPosting(
                         "Backend Engineer (Agent Platform)", "경력 5년 이상(또는 이에 준하는 실력)",
                         "Python,TypeScript,LLM,AI Agent,MCP,Claude Code,Cursor,PostgreSQL,AWS,Azure,GCP,React,Next.js",
@@ -196,7 +197,8 @@ class EvaluationServiceTest {
                         "Kotlin,Spring Boot,Spring Batch,QueryDSL,JPA,Node.js,JavaScript(ES6+),Nest.js,TypeORM,Python,PostgreSQL,MySQL,Redis,Apache Kafka,Airflow,AWS,Github,Slack,Jira,Notion",
                         "[주요업무]\n- 제품 백엔드 기능 개발\n\n[자격요건]\n- 경력 제한 없음(인턴)\n\n[기술환경]\n- 백엔드·데이터·클라우드 기술 사용",
                         "2026-08-15T23:59:59"
-                ), EvaluationVerdict.UNFIT, 0.0, 23.0, 20.0),
+                        // 협업 도구 "Slack", "Notion"은 블록리스트로 걸러져 분모가 20→18로 줄어든다.
+                ), EvaluationVerdict.UNFIT, 0.0, 460.0 / 18, 400.0 / 18),
                 Arguments.of("토스뱅크", jobPosting(
                         "Server Developer(여신)", "신입/경력",
                         "Java,Kotlin,Spring Boot,MSA,코어뱅킹,MDD",

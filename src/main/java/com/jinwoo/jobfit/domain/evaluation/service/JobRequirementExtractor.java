@@ -274,7 +274,25 @@ public class JobRequirementExtractor {
             "Graph DB",
             "Machine Learning",
             "Backend Development",
-            "Fullstack Development"
+            "Fullstack Development",
+            // eval/labeling_rules.md 규칙 1이 기술에서 빼는 업무 도메인, 협업 도구, 개념어.
+            // Windows, Web, V8, APM은 공고에 따라 뜻이 달라 넣지 않았다.
+            "ERP",
+            "MTS",
+            "HTS",
+            "그룹웨어",
+            "Slack",
+            "Notion",
+            "Confluence",
+            "VectorDB",
+            "Vector DB",
+            "ETL",
+            "Cloud Native",
+            "Cloud-Native",
+            "Public Cloud",
+            "WebSocket",
+            "TCP/IP",
+            "WAS"
     ).map(JobRequirementExtractor::normalizeForBlocklist).collect(Collectors.toUnmodifiableSet());
 
     private final LlmClient llmClient;
@@ -282,6 +300,7 @@ public class JobRequirementExtractor {
     private final ObjectMapper objectMapper;
     private final JobRequirementExtractionRepository jobRequirementExtractionRepository;
     // 상태 없는 순수 계산이라 주입받지 않고 직접 만든다.
+    private final AwsServiceMerger awsServiceMerger = new AwsServiceMerger();
     private final SqlRequirementCorrector sqlRequirementCorrector = new SqlRequirementCorrector();
     private final RequiredLevelCorrector requiredLevelCorrector = new RequiredLevelCorrector();
 
@@ -300,7 +319,7 @@ public class JobRequirementExtractor {
     public JobRequirementExtraction extract(JobPosting jobPosting, LlmCallBreaker breaker) {
         Optional<JobRequirementExtractionEntity> cached = jobRequirementExtractionRepository.findByJobPostingId(jobPosting.getId());
         if (cached.isPresent() && cached.get().isExtractedWith(EXTRACTION_PROMPT_VERSION)) {
-            // 개념어 필터나 SQL·필수·우대 보정이 추가되기 전에 캐시된 결과에도 똑같이 적용되도록, 조회 시에도 다시 후처리한다.
+            // AWS 묶기, 개념어 필터, SQL·필수·우대 보정이 추가되기 전에 캐시된 결과에도 똑같이 적용되도록, 조회 시에도 다시 후처리한다.
             return correctSkills(jobPosting, cached.get().toExtraction());
         }
 
@@ -388,13 +407,15 @@ public class JobRequirementExtractor {
         return objectMapper.readValue(response, JobRequirementExtraction.class);
     }
 
-    // 캐시에 저장하기 전에 적용하는 후처리(개념어 필터 → SQL 보정 → 필수·우대 보정 → IT 공고 OTHER 불신). 순서를 바꾸면 IT 가드의 기술 유무 판정이 달라진다.
+    // 캐시에 저장하기 전에 적용하는 후처리(AWS 묶기 → 개념어 필터 → SQL 보정 → 필수·우대 보정 → IT 공고 OTHER 불신). 순서를 바꾸면 IT 가드의 기술 유무 판정이 달라진다.
     public JobRequirementExtraction postProcess(JobPosting jobPosting, JobRequirementExtraction raw) {
         return distrustOtherForItPosting(jobPosting, correctSkills(jobPosting, raw));
     }
 
     private JobRequirementExtraction correctSkills(JobPosting jobPosting, JobRequirementExtraction extraction) {
-        JobRequirementExtraction withSql = sqlRequirementCorrector.correct(jobPosting.getDescription(), removeConceptSkills(extraction));
+        // AWS 묶기는 택1 그룹 정리(removeConceptSkills)와 필수·우대 보정보다 먼저 한다. 나중에 하면 캐시를 다시 읽을 때 결과가 달라질 수 있다.
+        JobRequirementExtraction filtered = removeConceptSkills(awsServiceMerger.merge(extraction));
+        JobRequirementExtraction withSql = sqlRequirementCorrector.correct(jobPosting.getDescription(), filtered);
         return requiredLevelCorrector.correct(jobPosting.getDescription(), withSql);
     }
 

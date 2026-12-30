@@ -258,7 +258,11 @@ class RequiredLevelCorrector {
         // "A와 B 또는 C"는 묶이는 범위를 알 수 없다. "A와 B 중 하나"는 분명하다.
         boolean ambiguous = OR_WORD.matcher(text).find() && gaps(sentence, names).anyMatch(gap -> AND_WORD.matcher(gap).find());
         boolean allExtracted = names.stream().allMatch(name -> name.skill() != null);
-        if (ambiguous || !allExtracted || choice.size() < 2) {
+        if (allExtracted && choice.size() == 1) {
+            evidence.alone().addAll(choice); // "ECS 또는 EKS"는 어느 쪽이든 AWS다. 묶이는 범위가 모호해도 결과가 같아 ambiguous보다 먼저 본다.
+            return;
+        }
+        if (ambiguous || !allExtracted) {
             evidence.partlyExtracted().addAll(choice);
             return;
         }
@@ -268,15 +272,13 @@ class RequiredLevelCorrector {
     private static List<Mention> findMentions(String sentence, List<String> skills) {
         List<Mention> candidates = new ArrayList<>();
         for (String skill : skills) {
-            Matcher matcher = namePattern(skill).matcher(sentence);
-            while (matcher.find()) {
-                candidates.add(new Mention(matcher.start(), matcher.end(), skill));
-            }
+            addMatches(candidates, namePattern(skill), sentence, skill);
+            // SQL과 AWS는 후처리가 붙인 이름이라, 원문에는 "RDBMS"나 "EC2"로만 적혀 있을 수 있다.
             if (skill.strip().equalsIgnoreCase("SQL")) {
-                Matcher relationalDb = SqlRequirementCorrector.RELATIONAL_DB_TERM.matcher(sentence);
-                while (relationalDb.find()) {
-                    candidates.add(new Mention(relationalDb.start(), relationalDb.end(), skill));
-                }
+                addMatches(candidates, SqlRequirementCorrector.RELATIONAL_DB_TERM, sentence, skill);
+            }
+            if (skill.strip().equalsIgnoreCase(AwsServiceMerger.AWS)) {
+                addMatches(candidates, AwsServiceMerger.AWS_TERM, sentence, skill);
             }
         }
         List<Mention> mentions = new ArrayList<>();
@@ -299,6 +301,13 @@ class RequiredLevelCorrector {
         mentions.addAll(others);
         mentions.sort(Comparator.comparingInt(Mention::start));
         return mentions;
+    }
+
+    private static void addMatches(List<Mention> mentions, Pattern term, String sentence, String skill) {
+        Matcher matcher = term.matcher(sentence);
+        while (matcher.find()) {
+            mentions.add(new Mention(matcher.start(), matcher.end(), skill));
+        }
     }
 
     private static Pattern namePattern(String skill) {
