@@ -609,6 +609,25 @@ class JobRequirementExtractorTest {
         assertThat(llmCalls).hasValue(0);
     }
 
+    // 합치기 이전에 저장된 캐시도 조회할 때 합치고, LLM은 부르지 않는다. 필수와 택1에 함께 남으면 기존 중복 규칙대로 택1만 남긴다.
+    @Test
+    void extract_cachedWithAwsServices_mergesOnReadAndNeverCallsLlm() {
+        AtomicInteger llmCalls = new AtomicInteger();
+        JobRequirementExtractionRepository repository = Mockito.mock(JobRequirementExtractionRepository.class);
+        Mockito.when(repository.findByJobPostingId(Mockito.any())).thenReturn(Optional.of(
+                new JobRequirementExtractionEntity(rdbmsJobPosting(), new JobRequirementExtraction(List.of("EC2", "SQL"),
+                        List.of(List.of("AWS", "GCP")), List.of("Amazon S3", "Kafka"),
+                        null, null, true, List.of(), List.of(), JobCategory.BACKEND_DEVELOPMENT),
+                        JobRequirementExtractor.EXTRACTION_PROMPT_VERSION)));
+
+        JobRequirementExtraction extraction = failingExtractor(repository, llmCalls).extract(rdbmsJobPosting());
+
+        assertThat(extraction.requiredSkills()).containsExactly("SQL");
+        assertThat(extraction.requiredAnyOf()).containsExactly(List.of("AWS", "GCP"));
+        assertThat(extraction.preferredSkills()).containsExactly("Kafka");
+        assertThat(llmCalls).hasValue(0);
+    }
+
     private JobRequirementExtractionRepository cachedRepository(JobPosting jobPosting, int promptVersion) {
         JobRequirementExtractionRepository repository = Mockito.mock(JobRequirementExtractionRepository.class);
         Mockito.when(repository.findByJobPostingId(Mockito.any())).thenReturn(Optional.of(

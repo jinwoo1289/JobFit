@@ -120,6 +120,28 @@ class RequiredLevelCorrectorTest {
         assertPromoted("자격요건\n" + sentence, skill);
     }
 
+    // 합치기 전 이름(EC2 등)만 원문에 있어도 AWS로 알아본다.
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "EC2, S3 운영 경험", "AWS EC2 운영 경험", "Amazon SQS 사용 경험", "AWS Lambda 개발", "AWS(EC2, RDS) 운영", "ECS 또는 EKS 운영 경험"
+    })
+    void correct_awsServiceInText_promotesAws(String sentence) {
+        assertPromoted("자격요건\n" + sentence, "AWS");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Lambda 표현식 이해", "Amazon Linux 운영", "EC2 운영 경험 우대", "EC2/GCE 운영"})
+    void correct_notAwsRequirement_staysPreferred(String sentence) {
+        assertUnchanged("자격요건\n" + sentence, "AWS");
+    }
+
+    @Test
+    void correct_awsServiceOrOtherCloud_addsGroup() {
+        assertCorrected("자격요건\nEC2 또는 GCP 운영 경험",
+                extraction(List.of(), List.of(), List.of("AWS", "GCP")),
+                extraction(List.of(), List.of(List.of("AWS", "GCP")), List.of()));
+    }
+
     @Test
     void correct_shortAndLongNameBothExtracted_promotesOnlyMentionedOne() {
         assertCorrected("자격요건\nSpring Boot, Java Kafka 경험",
