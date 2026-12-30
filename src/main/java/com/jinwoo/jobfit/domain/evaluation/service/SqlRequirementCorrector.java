@@ -20,16 +20,17 @@ class SqlRequirementCorrector {
 
     private static final String SQL = "SQL";
 
-    private static final Pattern RELATIONAL_DB_TERM = Pattern.compile(
+    // 아래 세 패턴은 RequiredLevelCorrector도 같은 기준으로 쓴다.
+    static final Pattern RELATIONAL_DB_TERM = Pattern.compile(
             "(?<![A-Za-z0-9])RDB(?:MS)?(?![A-Za-z0-9])"
                     + "|(?<!비)(?<!비[\\s-])관계형\\s*(?:DB|데이터\\s*베이스)"
                     + "|(?<!non[\\s-])\\bRelational\\s+(?:Database|DB)",
             Pattern.CASE_INSENSITIVE);
-    private static final Pattern PREFERRED_SENTENCE = Pattern.compile(
+    static final Pattern PREFERRED_SENTENCE = Pattern.compile(
             "우대\\s*(?:함|합니다|해요|드립니다|드려요)?[\\s.!)\\]]*$"
                     + "|면\\s*(?:더욱?\\s*)?좋"
                     + "|^[^\\p{L}\\p{N}]*우대\\s*[)\\]:]");
-    private static final Pattern SENTENCE_END = Pattern.compile("(?<=[.!?])\\s+");
+    static final Pattern SENTENCE_END = Pattern.compile("(?<=[.!?])\\s+");
 
     private final JobPostingSectionSplitter sectionSplitter = new JobPostingSectionSplitter();
 

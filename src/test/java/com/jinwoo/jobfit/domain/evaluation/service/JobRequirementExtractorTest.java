@@ -592,6 +592,23 @@ class JobRequirementExtractorTest {
         assertThat(extractor.extract(rdbmsJobPosting()).requiredSkills()).containsExactly("Go", "SQL");
     }
 
+    // 우대로 저장된 캐시도 원문 자격요건에 있으면 조회할 때 필수로 올리고, LLM은 부르지 않는다.
+    @Test
+    void extract_cachedAsPreferredButInRequiredSection_promotesOnReadAndNeverCallsLlm() {
+        AtomicInteger llmCalls = new AtomicInteger();
+        JobRequirementExtractionRepository repository = Mockito.mock(JobRequirementExtractionRepository.class);
+        Mockito.when(repository.findByJobPostingId(Mockito.any())).thenReturn(Optional.of(
+                new JobRequirementExtractionEntity(rdbmsJobPosting(), new JobRequirementExtraction(List.of(), List.of("Go", "SQL", "Kafka"),
+                        null, null, true, List.of(), List.of(), JobCategory.BACKEND_DEVELOPMENT),
+                        JobRequirementExtractor.EXTRACTION_PROMPT_VERSION)));
+
+        JobRequirementExtraction extraction = failingExtractor(repository, llmCalls).extract(rdbmsJobPosting());
+
+        assertThat(extraction.requiredSkills()).containsExactly("Go", "SQL");
+        assertThat(extraction.preferredSkills()).containsExactly("Kafka");
+        assertThat(llmCalls).hasValue(0);
+    }
+
     private JobRequirementExtractionRepository cachedRepository(JobPosting jobPosting, int promptVersion) {
         JobRequirementExtractionRepository repository = Mockito.mock(JobRequirementExtractionRepository.class);
         Mockito.when(repository.findByJobPostingId(Mockito.any())).thenReturn(Optional.of(
