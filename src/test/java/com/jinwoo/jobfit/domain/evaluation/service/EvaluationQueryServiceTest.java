@@ -209,6 +209,16 @@ class EvaluationQueryServiceTest {
         assertThat(insufficientResult(1L).limitedComparison()).isFalse();
     }
 
+    // 지금은 기술과 경험이 항상 함께 제외된다. 제외 규칙이 갈라져도 둘 중 하나로 비교했으면 필수 기술로 비교한 공고로 본다.
+    @Test
+    void limitedComparison_isFalseWhenOnlyOneOfSkillAndExperienceIsExcluded() {
+        ScoreResult onlySkillExcluded = new ScoreResult(0, true, 100.0, false, 60.0, false, 0, true, 0, 0, 0, false);
+        ScoreResult onlyExperienceExcluded = new ScoreResult(100.0, false, 0, true, 60.0, false, 0, true, 0, 0, 0, false);
+
+        assertThat(fit(onlySkillExcluded).limitedComparison()).isFalse();
+        assertThat(fit(onlyExperienceExcluded).limitedComparison()).isFalse();
+    }
+
     private List<EvaluationResponse> evaluateAll(Map<Long, EvaluationResult> results, List<Long> appliedIds) {
         List<JobPosting> postings = results.keySet().stream().map(this::jobPosting).toList();
         List<JobApplication> applications = postings.stream()
