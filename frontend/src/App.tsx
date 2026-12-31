@@ -5,7 +5,7 @@ import InstantEvaluation from './components/InstantEvaluation'
 import JobCardSkeleton from './components/JobCardSkeleton'
 import ProfileEditor from './components/ProfileEditor'
 import WeightSliders from './components/WeightSliders'
-import type { EvaluationResponse, EvaluationVerdict, Weights } from './types'
+import type { EvaluationResponse, Weights } from './types'
 import './App.css'
 
 // 로컬과 배포(Render) DB의 프로필 id가 달라 환경변수로 주입한다. 잘못된 프로필로 조용히 조회되지 않도록
@@ -20,19 +20,6 @@ const DEFAULT_WEIGHTS: Weights = {
   experienceWeight: 30,
   preferenceWeight: 20,
   certificateWeight: 10,
-}
-
-// 목록 정렬 순서: FIT → 정보 부족 → UNFIT. 같은 판정 안에서는 종합 점수 내림차순.
-const VERDICT_ORDER: Record<EvaluationVerdict, number> = {
-  FIT: 0,
-  INSUFFICIENT_INFO: 1,
-  UNFIT: 2,
-}
-
-function sortResults(results: EvaluationResponse[]): EvaluationResponse[] {
-  return [...results].sort(
-    (a, b) => VERDICT_ORDER[a.verdict] - VERDICT_ORDER[b.verdict] || b.totalScore - a.totalScore,
-  )
 }
 
 function localIsoNow(): string {
@@ -153,17 +140,19 @@ function App() {
   }
 
   // 마감 여부는 failedReasons 문자열이 아니라 응답의 expired 플래그로 판단한다.
-  // 지원 여부는 정렬 기준에 넣지 않는다(체크해도 카드 순서가 바뀌지 않아야 함).
-  const activeResults = sortResults(results.filter((result) => !result.expired))
-  const expiredResults = sortResults(results.filter((result) => result.expired))
+  // 순서는 서버가 정한 그대로 쓰고(EvaluationQueryService.LIST_ORDER) 여기서는 묶음만 나눈다.
+  const activeResults = results.filter((result) => !result.expired)
+  const comparedResults = activeResults.filter((result) => result.verdict === 'FIT' && !result.limitedComparison)
   // 순위는 필터와 무관하게 전체 목록 기준으로 매겨, "지원한 공고만 보기"를 켜도 번호가 바뀌지 않게 한다.
-  const fitRanks = new Map<number, number>()
-  activeResults
-    .filter((result) => result.verdict === 'FIT')
-    .forEach((result, i) => fitRanks.set(result.jobPostingId, i + 1))
+  // 필수 기술을 확인하지 못한 공고는 점수 기준이 달라 순위를 매기지 않는다.
+  const ranks = new Map(comparedResults.map((result, i) => [result.jobPostingId, i + 1]))
   const isVisible = (result: EvaluationResponse) => !showAppliedOnly || result.applied
   const visibleActiveResults = activeResults.filter(isVisible)
-  const visibleExpiredResults = expiredResults.filter(isVisible)
+  const visibleComparedResults = comparedResults.filter(isVisible)
+  const visibleLimitedResults = visibleActiveResults.filter((result) => result.limitedComparison)
+  // 정보 부족과 지원 불가
+  const visibleOtherResults = visibleActiveResults.filter((result) => result.verdict !== 'FIT')
+  const visibleExpiredResults = results.filter((result) => result.expired && isVisible(result))
 
   function renderCard(result: EvaluationResponse, rank?: number) {
     return (
@@ -281,11 +270,30 @@ function App() {
             visibleActiveResults.length === 0 && visibleExpiredResults.length === 0 && (
               <p className="results-empty">지원 완료로 체크한 공고가 없습니다.</p>
             )}
-          <div className="results-grid">
-            {isLoading
-              ? Array.from({ length: SKELETON_COUNT }).map((_, i) => <JobCardSkeleton key={i} />)
-              : visibleActiveResults.map((result) => renderCard(result, fitRanks.get(result.jobPostingId)))}
-          </div>
+          {isLoading && (
+            <div className="results-grid">
+              {Array.from({ length: SKELETON_COUNT }).map((_, i) => (
+                <JobCardSkeleton key={i} />
+              ))}
+            </div>
+          )}
+          {!isLoading && visibleComparedResults.length > 0 && (
+            <section className="results-group">
+              <h2 className="results-group-title">필수 기술로 비교</h2>
+              <div className="results-grid">
+                {visibleComparedResults.map((result) => renderCard(result, ranks.get(result.jobPostingId)))}
+              </div>
+            </section>
+          )}
+          {!isLoading && visibleLimitedResults.length > 0 && (
+            <section className="results-group results-group-limited">
+              <h2 className="results-group-title">필수 기술 미확인</h2>
+              <div className="results-grid">{visibleLimitedResults.map((result) => renderCard(result))}</div>
+            </section>
+          )}
+          {!isLoading && visibleOtherResults.length > 0 && (
+            <div className="results-grid results-group">{visibleOtherResults.map((result) => renderCard(result))}</div>
+          )}
 
           {!isLoading && visibleExpiredResults.length > 0 && (
             <details className="expired-section">

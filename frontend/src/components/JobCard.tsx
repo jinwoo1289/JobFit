@@ -84,11 +84,12 @@ function JobCard({
   const isInsufficientInfo = result.verdict === 'INSUFFICIENT_INFO'
   // 총점에 반영되지 않는(UNFIT) 또는 비교할 정보 자체가 부족한(INSUFFICIENT_INFO) 경우, 세부 점수는 참고용임을 표시한다.
   const isReferenceOnly = isUnfit || isInsufficientInfo
-  // 부분 평가: 기술·경험이 모두 평가 제외되면 우대사항·자격증만으로 총점이 계산되므로, 다른 공고 점수와 기준이 다르다.
-  // 자격증만 제외된 경우는 자격증 요건이 없는 흔한 공고라 전체 평가로 본다.
-  // 백엔드의 제외 규칙(현재는 둘 다 필수 기술·택1 그룹 기준)에 기대지 않도록 두 플래그를 직접 확인한다.
-  // 4개 항목이 모두 제외된 경우는 INSUFFICIENT_INFO로 판정되므로 FIT일 때만 표시한다.
-  const isScopeLimited = result.verdict === 'FIT' && result.skillExcluded && result.experienceExcluded
+  // 필수 기술 미확인: 우대사항·자격증만으로 총점이 계산되어 다른 공고 점수와 기준이 다르다. 목록의 묶음과 같은 서버 값을 쓴다.
+  // 추출이 필수 기술을 놓쳤을 수도 있으므로 "없다"고 쓰지 않는다.
+  const isScopeLimited = result.limitedComparison
+  const scopeLimitedHint = result.preferenceExcluded
+    ? '기술 조건을 찾지 못해 자격증만 비교했어요. 원문의 자격요건을 확인하세요.'
+    : '필수 기술을 찾지 못해 우대 조건으로 비교했어요. 원문의 자격요건을 확인하세요.'
   const evaluatedScopeLabel = `${evaluatedItems.map((item) => item.label).join('·')}만 평가`
 
   const hiddenMissingCount = result.missingSkills.length - MISSING_SKILLS_VISIBLE_COUNT
@@ -161,7 +162,7 @@ function JobCard({
         >
           <span className="job-card-total-label">
             종합 점수
-            {isScopeLimited && <span className="score-partial-badge">부분 평가</span>}
+            {isScopeLimited && <span className="score-partial-badge">필수 기술 미확인</span>}
           </span>
           {isInsufficientInfo ? (
             <strong className="job-card-total-empty" aria-label="종합 점수 없음">
@@ -175,11 +176,7 @@ function JobCard({
           )}
         </div>
       )}
-      {isScopeLimited && (
-        <p className="scope-limited-hint">
-          기술·경험 요건은 평가하지 못해서 다른 공고 점수와 바로 비교하기 어려워요. 원문에서 직접 확인하세요.
-        </p>
-      )}
+      {isScopeLimited && <p className="scope-limited-hint">{scopeLimitedHint}</p>}
 
       <div>
         {/* 평가된 항목이 없으면(정보 부족) 비어 있는 세부 점수 영역과 "참고용" 배지 대신 한 줄 안내만 보여준다. */}

@@ -113,6 +113,9 @@ const VERDICT_HEADLINES = {
   INSUFFICIENT_INFO: { title: '판단할 정보가 부족해요', tone: 'insufficient' },
 } as const
 
+// 필수 기술을 확인하지 못한 공고는 기술 조건까지 충족한 것처럼 읽히지 않도록, 실제로 확인한 조건만 적는다.
+const LIMITED_COMPARISON_TITLE = '고용형태·경력·직무 조건은 맞아요'
+
 function InstantEvaluation() {
   const [posting, setPosting] = useState<PostingForm>(EMPTY_POSTING)
   const [stored] = useState(loadStoredProfile)
@@ -191,6 +194,7 @@ function InstantEvaluation() {
   }
 
   const headline = result ? VERDICT_HEADLINES[result.response.evaluation.verdict] : null
+  const isLimitedComparison = result?.response.evaluation.limitedComparison ?? false
 
   return (
     <div className="instant-evaluation">
@@ -310,13 +314,17 @@ function InstantEvaluation() {
         <section className="instant-result" ref={resultRef} aria-live="polite">
           <div className={`instant-verdict instant-verdict-${headline.tone}`}>
             <span className="instant-verdict-label">판정</span>
-            <strong className="instant-verdict-title">{headline.title}</strong>
+            <strong className="instant-verdict-title">
+              {isLimitedComparison ? LIMITED_COMPARISON_TITLE : headline.title}
+            </strong>
             {result.response.evaluation.verdict === 'UNFIT' && result.response.evaluation.failedReasons.length > 0 && (
               <span className="instant-verdict-reason">{result.response.evaluation.failedReasons.join(' · ')}</span>
             )}
           </div>
           <p className="instant-verdict-note">
-            판정은 필수 조건(고용형태·경력·직무) 기준이고, 점수는 보유 기술·경험의 일치도예요.
+            {isLimitedComparison
+              ? '판정은 필수 조건(고용형태·경력·직무) 기준이에요.'
+              : '판정은 필수 조건(고용형태·경력·직무) 기준이고, 점수는 보유 기술·경험의 일치도예요.'}
           </p>
           {result.response.extractionFallback && <FallbackNotice result={result} />}
           <JobCard

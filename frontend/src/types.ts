@@ -53,6 +53,8 @@ export interface EvaluationResponse {
   preferredMatchedCount: number
   // 필수 요건이 적어 기술·경험 가중치 일부를 우대로 옮겨 총점을 계산한 공고
   thinRequired: boolean
+  // 필수 기술을 찾지 못해 우대·자격증만으로 비교한 적합 공고. "필수 기술 미확인" 묶음으로 나눈다.
+  limitedComparison: boolean
   // 지원 완료 체크 여부와 체크 시각(서버 로컬 시각 ISO 문자열, 미체크면 null)
   applied: boolean
   appliedAt: string | null
