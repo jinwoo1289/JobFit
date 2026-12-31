@@ -35,6 +35,11 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class EvaluationQueryService {
 
+    // 화면은 이 순서를 그대로 보여 주고 다시 정렬하지 않는다. 묶음 안에서는 종합 점수 내림차순이고, 지원 여부는 순서에 넣지 않는다.
+    private static final Comparator<EvaluationResponse> LIST_ORDER = Comparator
+            .comparingInt(EvaluationQueryService::groupOrder)
+            .thenComparing(Comparator.comparingDouble(EvaluationResponse::totalScore).reversed());
+
     private final EvaluationService evaluationService;
     private final UserProfileRepository userProfileRepository;
     private final UserSkillRepository userSkillRepository;
@@ -58,8 +63,17 @@ public class EvaluationQueryService {
         return jobPostingRepository.findAll().stream()
                 .map(jobPosting -> evaluate(userProfile, skills, projects, certificates, evaluationWeight, jobPosting, breaker,
                         appliedAtByJobPostingId.get(jobPosting.getId())))
-                .sorted(Comparator.comparingDouble(EvaluationResponse::totalScore).reversed())
+                .sorted(LIST_ORDER)
                 .toList();
+    }
+
+    // 적합(필수 기술로 비교) → 적합(필수 기술 미확인) → 정보 부족 → 지원 불가
+    private static int groupOrder(EvaluationResponse response) {
+        return switch (response.verdict()) {
+            case FIT -> response.limitedComparison() ? 1 : 0;
+            case INSUFFICIENT_INFO -> 2;
+            case UNFIT -> 3;
+        };
     }
 
     public EvaluationResponse evaluateOne(Long userProfileId, Long jobPostingId) {

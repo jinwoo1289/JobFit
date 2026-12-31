@@ -183,6 +183,24 @@
   padding: 40px 0;
 }
 
+.results-group + .results-group {
+  margin-top: 32px;
+}
+
+.results-group-title {
+  margin: 0 0 16px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #333;
+}
+
+/* 제목이 없는 뒤쪽 카드(정보 부족·지원 불가)가 이 묶음에 속한 것처럼 보이지 않도록 테두리로 감싼다. */
+.results-group-limited {
+  padding: 20px;
+  border: 1px dashed #d6d9de;
+  border-radius: 12px;
+}
+
 .results-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -290,7 +308,7 @@
   gap: 6px;
 }
 
-/* 부분 평가: 전체 평가 공고 점수와 같은 무게로 보이지 않도록 점수를 흐리게 하고 점선 테두리로 구분한다. */
+/* 필수 기술 미확인: 필수 기술로 비교한 공고 점수와 같은 무게로 보이지 않도록 점수를 흐리게 하고 점선 테두리로 구분한다. */
 .job-card-total-partial {
   background: #fafafa;
   border: 1px dashed #d6d9de;
