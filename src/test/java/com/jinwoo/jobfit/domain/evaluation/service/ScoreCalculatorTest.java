@@ -14,6 +14,8 @@ import com.jinwoo.jobfit.domain.user.entity.UserProfile;
 import com.jinwoo.jobfit.domain.user.entity.UserProject;
 import com.jinwoo.jobfit.domain.user.entity.UserSkill;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Set;
 import java.util.List;
@@ -325,13 +327,58 @@ class ScoreCalculatorTest {
         JobRequirementExtraction extraction = new JobRequirementExtraction(
                 List.of("Java"), List.of(List.of("Linux", "Windows")), List.of("Redis"),
                 null, null, true, List.of("OPIC"), List.of(), JobCategory.BACKEND_DEVELOPMENT);
-        ScoreResult scoreResult = scoreCalculator.calculate(List.of(), List.of(), List.of(), extraction);
+        ScoreResult scoreResult = scoreCalculator.calculate(List.of(new UserSkill(profile(), "Java")), List.of(), List.of(), extraction);
 
         EffectiveWeights weights = scoreCalculator.effectiveWeights(scoreResult, weight40_30_20_10());
 
         assertThat(scoreResult.requiredSkillGroupCount()).isEqualTo(2);
         assertThat(scoreResult.thinRequired()).isTrue();
         assertWeights(weights, 80.0 / 3, 20, 20 + 70.0 / 3, 10);
+    }
+
+    // 필수가 적어도 하나도 충족하지 못하면 가중치를 이동하지 않는다. 우대만 맞는 공고의 총점이 높아지는 것을 막기 위함.
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2})
+    void effectiveWeights_thinRequiredWithNoneMet_keepsOriginalWeights(int requiredCount) {
+        ScoreResult scoreResult = scoreOf(List.of(), List.of(), requiredSkills(requiredCount), List.of(List.of("OPIC")));
+
+        EffectiveWeights weights = scoreCalculator.effectiveWeights(scoreResult, weight40_30_20_10());
+
+        assertThat(scoreResult.thinRequired()).isFalse();
+        assertWeights(weights, 40, 30, 20, 10);
+    }
+
+    // 보유 기술에는 없지만 프로젝트에서 쓴 필수 기술이 있으면(경험 점수 > 0) 충족한 것으로 보고 가중치를 이동한다.
+    // 미충족으로 보면 그 기술을 보유 기술에 추가하는 순간 경험 가중치가 우대로 옮겨 가 총점이 내려간다.
+    @Test
+    void effectiveWeights_thinRequiredUsedOnlyInProject_movesWeight() {
+        List<UserProject> projects = List.of(new UserProject(profile(), "프로젝트", "설명", List.of("Java")));
+        ScoreResult scoreResult = scoreOf(List.of(), projects, requiredSkills(1), List.of(List.of("OPIC")));
+
+        EffectiveWeights weights = scoreCalculator.effectiveWeights(scoreResult, weight40_30_20_10());
+
+        assertThat(scoreResult.skillScore()).isZero();
+        assertThat(scoreResult.experienceScore()).isEqualTo(100);
+        assertThat(scoreResult.thinRequired()).isTrue();
+        assertWeights(weights, 40.0 / 3, 10, 20 + 140.0 / 3, 10);
+    }
+
+    // OCI정보통신 형태: 필수 1개 미보유, 우대·자격증 만점. 가중치를 이동하면 76.7점이 되어 상위에 떴다.
+    @Test
+    void calculateTotalScore_ociShape_noRequiredSkillMet_usesOriginalWeights() {
+        UserProfile profile = profile();
+        List<UserSkill> skills = List.of(new UserSkill(profile, "Redis"), new UserSkill(profile, "Kafka"));
+        List<UserProject> projects = List.of(new UserProject(profile, "프로젝트", "설명", List.of("Redis", "Kafka")));
+        JobRequirementExtraction extraction = new JobRequirementExtraction(
+                List.of("React"), List.of("Redis", "Kafka"), null, null, true,
+                List.of("OPIC"), List.of(), JobCategory.FULLSTACK_DEVELOPMENT);
+
+        ScoreResult scoreResult = scoreCalculator.calculate(
+                skills, projects, List.of(new UserCertificate(profile, "OPIC", null, null)), extraction);
+
+        assertThat(scoreResult.preferenceScore()).isEqualTo(100);
+        assertThat(scoreResult.certificateScore()).isEqualTo(100);
+        assertThat(scoreCalculator.calculateTotalScore(scoreResult, weight40_30_20_10())).isCloseTo(30.0, within(0.001));
     }
 
     // 필수 3개 이상(브레인즈컴퍼니 55330482: Java, Git, Linux 또는 Windows)은 가중치를 이동하지 않는다.
@@ -396,12 +443,18 @@ class ScoreCalculatorTest {
         assertThat(totalScore).isCloseTo(expected, within(0.001));
     }
 
+    // 첫 번째 필수 기술(Java)만 보유한 프로필로 계산한다.
     private ScoreResult scoreOf(List<String> requiredSkills, List<List<String>> certificates) {
+        return scoreOf(List.of(new UserSkill(profile(), "Java")), List.of(), requiredSkills, certificates);
+    }
+
+    private ScoreResult scoreOf(List<UserSkill> skills, List<UserProject> projects,
+                                List<String> requiredSkills, List<List<String>> certificates) {
         List<String> requiredCertificates = certificates.isEmpty() ? List.of() : certificates.getFirst();
         JobRequirementExtraction extraction = new JobRequirementExtraction(
                 requiredSkills, List.of("Redis", "Kafka"), null, null, true,
                 requiredCertificates, List.of(), JobCategory.BACKEND_DEVELOPMENT);
-        return scoreCalculator.calculate(List.of(), List.of(), List.of(), extraction);
+        return scoreCalculator.calculate(skills, projects, List.of(), extraction);
     }
 
     private static List<String> requiredSkills(int count) {

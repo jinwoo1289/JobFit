@@ -57,15 +57,21 @@ public class ScoreCalculator {
                 requiredSkillGroupCount,
                 extraction.preferredSkills().size(),
                 preferredMatchedCount,
-                isThinRequired(requiredSkillGroupCount, preference.excluded())
+                isThinRequired(requiredSkillGroupCount, skill.value(), experienceScore, preference.excluded())
         );
     }
 
     // 필수 0개는 기술·경험이 평가 제외되어 기존 재배분으로 처리하므로 대상이 아니다.
     // 우대 기술도 없으면 옮겨 받을 항목이 없으므로 가중치를 이동하지 않는다.
-    private boolean isThinRequired(int requiredSkillGroupCount, boolean preferenceExcluded) {
+    // 필수를 하나도 충족하지 못했으면 이동하지 않는다. 우대만 맞는 공고의 총점이 높아지기 때문이다.
+    // 충족 여부는 기술·경험 점수를 함께 본다. 기술 점수만 보면, 프로젝트에서만 쓴 필수 기술을 보유 기술에 추가할 때
+    // 경험 가중치가 우대로 옮겨 가 총점이 내려갈 수 있다.
+    private boolean isThinRequired(int requiredSkillGroupCount, double skillScore, double experienceScore,
+                                   boolean preferenceExcluded) {
+        boolean anyRequiredMet = skillScore > 0 || experienceScore > 0;
         return requiredSkillGroupCount > 0
                 && requiredSkillGroupCount < THIN_REQUIRED_THRESHOLD
+                && anyRequiredMet
                 && !preferenceExcluded;
     }
 
@@ -92,7 +98,7 @@ public class ScoreCalculator {
                 + scoreResult.certificateScore() * weights.certificate()) / TOTAL_WEIGHT;
     }
 
-    // 1) 필수 요건이 적은 공고(thinRequired)는 기술·경험 가중치에 (필수 단위 수 / 3)을 곱하고 줄어든 만큼을 우대로 옮긴다.
+    // 1) 필수 요건이 적고 그중 하나라도 충족한 공고(thinRequired)는 기술·경험 가중치에 (필수 단위 수 / 3)을 곱하고 줄어든 만큼을 우대로 옮긴다.
     //    (예: 필수 1개, 40/30/20/10 → 13.3/10/66.7/10)
     // 2) 평가 제외된 항목의 가중치를, 나머지 평가 대상 항목에 비율을 유지한 채로 재분배해 합계를 100으로 맞춘다.
     //    (예: 우대 기술이 없으면 preferenceWeight를 skill/experience/certificate에 배분)
