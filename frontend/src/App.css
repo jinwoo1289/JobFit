@@ -411,6 +411,12 @@
   text-align: right;
 }
 
+.score-item-hint {
+  display: block;
+  color: #9aa0a8;
+  word-break: keep-all;
+}
+
 .score-excluded-line {
   margin: 6px 0 0;
   font-size: 12px;
