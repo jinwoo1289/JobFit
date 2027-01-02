@@ -66,6 +66,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.IntFunction;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -357,7 +358,8 @@ class ConcurrentEvaluationBenchmark {
         TRACKER.reset();
 
         List<int[]> samples = new ArrayList<>();
-        Thread sampler = Thread.ofPlatform().daemon().start(() -> sample(samples));
+        AtomicReference<Exception> samplingFailure = new AtomicReference<>();
+        Thread sampler = Thread.ofPlatform().daemon().start(() -> sample(samples, samplingFailure));
         List<Call> calls = new ArrayList<>();
         long startedAt;
         CyclicBarrier barrier = new CyclicBarrier(users + 1);
@@ -376,6 +378,10 @@ class ConcurrentEvaluationBenchmark {
         double wallMillis = (System.nanoTime() - startedAt) / 1e6;
         sampler.interrupt();
         sampler.join();
+        // 샘플링이 중간에 멈추면 active·pending 최대값이 실제보다 낮게 남으므로 측정을 실패로 끝낸다.
+        if (samplingFailure.get() != null) {
+            throw new IllegalStateException("연결 수 샘플링이 중간에 멈춤", samplingFailure.get());
+        }
         awaitQuiet();
         List<Long> usage = List.copyOf(TRACKER.usageMillis);
         int timeouts = TRACKER.timeouts.get();
@@ -394,7 +400,7 @@ class ConcurrentEvaluationBenchmark {
         return count == null ? 0 : count;
     }
 
-    private void sample(List<int[]> samples) {
+    private void sample(List<int[]> samples, AtomicReference<Exception> failure) {
         try {
             while (true) {
                 samples.add(new int[]{pool().getActiveConnections(), pool().getThreadsAwaitingConnection()});
@@ -403,7 +409,7 @@ class ConcurrentEvaluationBenchmark {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (Exception e) {
-            throw new IllegalStateException(e);
+            failure.set(e);
         }
     }
 
