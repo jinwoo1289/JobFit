@@ -32,6 +32,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -216,6 +217,65 @@ class JudgmentInvariantTest {
         assertThat(aliasRaised).as("별칭 매칭으로 점수가 오른 케이스 수").isGreaterThan(20);
     }
 
+    // 필수가 1~2개인 공고는 필수를 하나라도 충족하면 기술·경험 가중치 일부를 우대로 옮긴다.
+    // 가중치가 바뀌는 0개 충족 → 1개 이상 충족 경계만 모아 총점이 내려가지 않는지 본다.
+    @Test
+    void rule3_thinRequiredFromNoneToSomeMet_neverLowersScore() {
+        SkillAliasNormalizer normalizer = new SkillAliasNormalizer();
+        Random random = new Random(SEED + 3);
+        Failures failures = new Failures();
+        int crossed = 0;
+        int weightChanged = 0;
+        int usedOnlyInProject = 0;
+
+        for (Case original : cases()) {
+            List<String> units = sample(SKILLS, 1 + random.nextInt(2), random);
+            boolean lastIsAnyOf = random.nextInt(3) == 0;
+            JobRequirementExtraction extraction = withLists(original.extraction(),
+                    lastIsAnyOf ? units.subList(1, units.size()) : units,
+                    lastIsAnyOf ? List.of(List.of(units.getFirst(), pick(SKILLS, random))) : List.of(),
+                    sample(SKILLS, 1 + random.nextInt(8), random));
+            // "SQL", "NoSQL" 같은 범주형 표기는 그 이름이 아니라 MySQL, Redis 같은 구체 기술을 보유해야 충족된다.
+            String requiredSkill = pick(units, random);
+            String added = normalizer.isCategoryAlias(normalizer.normalize(requiredSkill))
+                    ? pick(categoryMembers(requiredSkill), random) : requiredSkill;
+            // 절반은 추가할 기술을 프로젝트에서는 이미 쓴 상태로 만든다(보유 기술에만 빠져 있음).
+            List<Project> projects = new ArrayList<>(original.projects());
+            if (original.index() % 2 == 0) {
+                projects.add(new Project("필수 기술을 쓴 프로젝트", List.of(added)));
+            }
+            List<String> unrelatedSkills = original.skills().stream()
+                    .filter(skill -> extraction.requiredSkillGroups().stream().flatMap(List::stream)
+                            .noneMatch(target -> normalizer.matches(
+                                    normalizer.normalize(target), Set.of(normalizer.normalize(skill)))))
+                    .toList();
+            Case c = original.withExtraction(extraction).withProjects(projects).withSkills(unrelatedSkills);
+            List<String> moreSkills = new ArrayList<>(unrelatedSkills);
+            moreSkills.add(added);
+
+            EvaluationResult before = evaluate(c);
+            EvaluationResult after = evaluate(c.withSkills(moreSkills));
+
+            if (before.verdict() != EvaluationVerdict.FIT) {
+                continue;
+            }
+            assertThat(before.skillMatch().matchedSkills()).as("추가 전 충족한 필수 기술").isEmpty();
+            assertThat(after.skillMatch().matchedSkills()).as("추가 후 충족한 필수 기술").isNotEmpty();
+            crossed++;
+            weightChanged += before.thinRequired() != after.thinRequired() ? 1 : 0;
+            usedOnlyInProject += before.experienceScore() > 0 ? 1 : 0;
+            if (after.verdict() != EvaluationVerdict.FIT || lowered(before.totalScore(), after.totalScore())) {
+                failures.add("필수 기술 '%s' 추가로 0개 → 1개 이상 충족이 됐는데 총점이 내려감".formatted(added), c, before, after);
+            }
+        }
+
+        System.out.printf("[불변식] 규칙3 필수 0→1 경계: FIT=%d, 가중치가 바뀜=%d, 프로젝트에서만 쓴 상태였음=%d%n",
+                crossed, weightChanged, usedOnlyInProject);
+        failures.assertNone();
+        assertThat(weightChanged).as("경계에서 가중치가 바뀐 케이스 수").isGreaterThan(100);
+        assertThat(usedOnlyInProject).as("프로젝트에서만 쓴 필수 기술을 추가한 케이스 수").isGreaterThan(100);
+    }
+
     // ---- 규칙 1 순서 비교 ----
 
     private interface Shuffle {
@@ -313,6 +373,10 @@ class JudgmentInvariantTest {
         String target = pick(targets, random);
         List<String> aliases = ALIAS_SKILLS.get(target);
         return aliases != null && random.nextInt(10) < 7 ? pick(aliases, random) : target;
+    }
+
+    private static List<String> categoryMembers(String category) {
+        return ALIAS_SKILLS.get(category.equals("RDBMS") ? "SQL" : category);
     }
 
     // ---- 입력 생성 ----

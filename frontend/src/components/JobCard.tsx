@@ -8,6 +8,8 @@ interface ScoreItem {
   excluded: boolean
   // 점수 옆에 보여줄 개수 근거 (예: "필수 기술 1개 중 0개 보유")
   detail?: string
+  // 개수 근거 아래에 붙이는 점수 계산 설명
+  hint?: string
 }
 
 interface JobCardProps {
@@ -40,6 +42,9 @@ function formatDeadline(result: Omit<EvaluationResponse, 'jobPostingId'>): strin
 
 // 보유하지 않은 기술이 이 개수를 넘으면 앞의 일부만 보여주고 나머지는 "외 N개 더 보기"로 접는다.
 const MISSING_SKILLS_VISIBLE_COUNT = 3
+
+// 우대 점수 분모의 상한. 서버의 SkillScoreCalculator.PREFERRED_SCORE_CAP과 같은 값이어야 한다.
+const PREFERRED_SCORE_CAP = 5
 
 function JobCard({
   result,
@@ -74,6 +79,12 @@ function JobCard({
       value: result.preferenceScore,
       excluded: result.preferenceExcluded,
       detail: `우대 ${result.preferredSkillCount}개 중 ${result.preferredMatchedCount}개 보유`,
+      // 상한을 넘는 공고는 "18개 중 7개 보유"인데 100점처럼 보일 수 있어 이유를 적는다.
+      // 보유만 한 기술은 60점이라 5개를 보유해도 만점이 아닐 수 있으므로 "프로젝트에서 쓴"이라고 쓴다.
+      hint:
+        result.preferredSkillCount > PREFERRED_SCORE_CAP
+          ? `프로젝트에서 쓴 우대 기술이 ${PREFERRED_SCORE_CAP}개 이상이면 만점`
+          : undefined,
     },
     { label: '자격증', name: '자격증', value: result.certificateScore, excluded: result.certificateExcluded },
   ]
@@ -197,7 +208,12 @@ function JobCard({
               <li key={item.label} className="score-item">
                 <span className="score-item-label">{item.label}</span>
                 <span className="score-item-value">{item.value.toFixed(1)}</span>
-                {item.detail && <span className="score-item-detail">{item.detail}</span>}
+                {item.detail && (
+                  <span className="score-item-detail">
+                    {item.detail}
+                    {item.hint && <span className="score-item-hint">{item.hint}</span>}
+                  </span>
+                )}
               </li>
             ))}
           </ul>
